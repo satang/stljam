@@ -20,49 +20,39 @@ The interface is available in English, Spanish, Brazilian Portuguese, French, Ge
 
 ## Quick start
 
-Install [Node.js 24 or later](https://nodejs.org/), then run:
+Install [Node.js 24 or later](https://nodejs.org/), then open the included gearbox demo:
 
 ```sh
-git clone https://github.com/satang/stljam.git stljam
-cd stljam
-npm start
+npx -y stljam@latest demo
 ```
 
-Open [StlJam](http://127.0.0.1:32410) and choose **Load models**. The viewer loads on your machine and the checkout has no npm runtime dependencies.
-
-To use the CLI outside the checkout, install the `.tgz` from [GitHub Releases](https://github.com/satang/stljam/releases) with `npm install --global ./stljam-0.1.7.tgz`, then run `stljam serve`. Use `stljam demo` and `stljam demo --next` in place of the checkout commands below.
-
-To try the review flow with the included synthetic gearbox, run this in a second terminal:
+Open the URL printed by the command. Choose **Load models** to review your own files, or try **Section**, **Point**, **Region**, and **Measure** on the demo. Choose **Add comment** to save a note, then **Submit review** to send the batch. To publish the edited demo housing, run:
 
 ```sh
-npm run demo
-```
-
-Open the URL printed by the command. Isolate the housing, turn on **Section**, and use **Point**, **Region**, or **Measure** to add context. Choose **Add comment** or press Enter to add a note to the list. Use **Submit review** to send the batch and close the round. Then publish the demo's edited housing:
-
-```sh
-node src/server/cli.mjs demo --next
+npx -y stljam@latest demo --next
 ```
 
 The same page opens v2. **Compare** links the cameras, section plane, and part visibility. Open a comment on v1 to recover its saved view, annotation, and measurement. The demo thickens one wall outward from 2 to 2.8 mm while preserving its inner face.
 
 ## Connect an agent
 
-Run the appropriate command from the StlJam checkout. Set `--workspace` to your CAD workspace using an absolute path.
+Register StlJam once with your agent. Set `--workspace` to the absolute path of the folder containing your CAD files.
 
 **Codex**
 
-The stdio integration starts the web viewer on the first review tool call. Closing the last agent session using that viewer shuts it down, even with a browser tab open. Saved reviews reopen at the same URLs. Run `stljam start` (or `node src/server/cli.mjs start` from this checkout) to keep the viewer running independently, including one already open in an agent session.
-
 ```sh
-codex mcp add stljam -- node "$PWD/src/server/cli.mjs" mcp --workspace "/absolute/path/to/cad-workspace"
+codex mcp add stljam -- npx -y stljam@latest mcp --workspace "/absolute/path/to/cad-workspace"
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --transport stdio stljam -- node "$PWD/src/server/cli.mjs" mcp --workspace "/absolute/path/to/cad-workspace"
+claude mcp add --transport stdio stljam -- npx -y stljam@latest mcp --workspace "/absolute/path/to/cad-workspace"
 ```
+
+On a new connection, npx resolves the npm `latest` tag and caches the package locally. The viewer starts on the first review tool call and closes when the last agent session using it disconnects. Saved reviews reopen at the same URLs. Run `npx -y stljam@latest start` to keep the viewer running after closing your agent. An already running viewer keeps its current version until restarted.
+
+For development, clone the repository and register `node "/absolute/path/to/stljam/src/server/cli.mjs" mcp --workspace "/absolute/path/to/cad-workspace"` as the server command in place of npx.
 
 The examples use a POSIX path. In PowerShell, replace the workspace argument with a Windows path such as `"C:\CAD\Gearbox"`. Start a new agent session after adding the server. Give the agent the [StlJam workflow](skills/stljam/SKILL.md) or try this prompt:
 
@@ -84,9 +74,9 @@ Use one preview file per selectable part or instance. A manifest preserves names
 ```
 
 ```sh
-node src/server/cli.mjs publish gearbox manifest.json --workspace "/absolute/path/to/cad-workspace" --title "Gearbox" --request gearbox-v1
-node src/server/cli.mjs feedback gearbox
-node src/server/cli.mjs publish gearbox manifest.json --workspace "/absolute/path/to/cad-workspace" --base 1 --request gearbox-v2 --note "Thickened the left wall outward."
+npx -y stljam@latest publish gearbox manifest.json --workspace "/absolute/path/to/cad-workspace" --title "Gearbox" --request gearbox-v1
+npx -y stljam@latest feedback gearbox
+npx -y stljam@latest publish gearbox manifest.json --workspace "/absolute/path/to/cad-workspace" --base 1 --request gearbox-v2 --note "Thickened the left wall outward."
 ```
 
 The manifest path is relative to the workspace. Each `file` is relative to the manifest. The optional `transform` is a column-major 4×4 matrix in millimeters, applied after converting the units and up axis. Keep part IDs stable across exports. STL defaults to millimeters and Z up. GLB defaults to meters and Y up. 3MF uses the embedded units unless the manifest overrides them.

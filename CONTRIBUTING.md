@@ -7,3 +7,9 @@ For repeatable visual checks, install the development browser with `npm install 
 When reporting a bug, include the StlJam version, Node.js version, operating system, and browser. For geometry or export issues, specify the file format and units and attach a small model only if you have permission to share it. The synthetic gearbox demo is a useful starting point for reproductions.
 
 Keep source CAD files, private models, databases, and local review screenshots out of pull requests. Changes to an annotation format or review lifecycle should preserve historical batches and comments.
+
+## Releases
+
+Update the package version and add a matching heading to CHANGELOG.md. Push the commit and its matching stable version tag (for example, `v0.1.8`). The release workflow tests on Linux, Windows, and macOS, attaches the tarball and checksum to GitHub Releases, then publishes those same bytes to npm.
+
+The npm package must authorize GitHub Actions trusted publishing for owner `satang`, repository `stljam`, workflow `release.yml`, with direct publishing enabled. The initial package publication requires an npm maintainer. Use the GitHub release tarball for that first publication and rerun the npm job after setup. A retry verifies the integrity of an already published version.

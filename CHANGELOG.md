@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+
+- Start the local viewer on the first agent review tool call and shut it down after the last connected agent exits. Use `stljam start` to keep it running independently.
+- Run the CLI and connect an agent with `npx -y stljam@latest`. Version tags now drive tested npm and GitHub releases.
+
 ## 0.1.7
 
 - Sketch on a shared plane with Pencil, including in empty space, or draw a directional 3D arrow. Orbit the model and reopen a comment to see the marks in place.

@@ -1,0 +1,70 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate version and pack
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          npm pack
+          sha256sum "stljam-$version.tgz" > SHA256SUMS
+          awk -v title="## $version" '$0 == title { found=1; next } found && /^## / { exit } found { print }' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release download "$GITHUB_REF_NAME" -p '*.tgz' -D existing
+            (cd existing && sha256sum -c ../SHA256SUMS)
+          else
+            gh release create "$GITHUB_REF_NAME" *.tgz SHA256SUMS --verify-tag --title "StlJam $GITHUB_REF_NAME" --notes-file release-notes.md
+          fi
+
+  npm:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Publish the verified release tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -p '*.tgz' -p SHA256SUMS
+          sha256sum -c SHA256SUMS
+          version=$(node -p 'require("./package.json").version')
+          tarball="stljam-$version.tgz"
+          status=$(curl -sS -o metadata.json -w '%{http_code}' "https://registry.npmjs.org/stljam/$version")
+          case "$status" in
+            404) npm publish "$tarball" --access public --provenance --registry=https://registry.npmjs.org ;;
+            200) test "$(node -p 'require("./metadata.json").dist.integrity')" = "sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)" ;;
+            *) echo "npm registry returned HTTP $status"; exit 1 ;;
+          esac
