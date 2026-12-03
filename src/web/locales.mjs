@@ -255,6 +255,25 @@ Orbit, then choose Pencil or Arrow to draw from this angle.|Girá el modelo y el
 Edit the text or use Draw to adjust the sketch.|Editá el texto o usá Dibujar para ajustar el dibujo.|Edite o texto ou use Desenhar para ajustar o desenho.|Modifiez le texte ou utilisez Dessiner pour ajuster le croquis.|Text bearbeiten oder die Skizze mit Zeichnen anpassen.|编辑文字或使用绘图来调整草图。
 Edit comment and drawing|Editar comentario y dibujo|Editar comentário e desenho|Modifier le commentaire et le dessin|Kommentar und Skizze bearbeiten|编辑评论和绘图
 Save changes|Guardar cambios|Salvar alterações|Enregistrer les changements|Änderungen speichern|保存更改
+A drawing requires a saved orthographic view|El dibujo necesita una vista ortográfica guardada|O desenho precisa de uma vista ortográfica salva|Le dessin nécessite une vue orthographique enregistrée|Die Zeichnung benötigt eine gespeicherte orthografische Ansicht|绘图需要已保存的正交视图
+Invalid drawing|El dibujo no es válido|O desenho é inválido|Le dessin est invalide|Ungültige Zeichnung|绘图无效
+Invalid drawing tool|La herramienta de dibujo no es válida|A ferramenta de desenho é inválida|L’outil de dessin est invalide|Ungültiges Zeichenwerkzeug|绘图工具无效
+Invalid stroke length|La longitud del trazo no es válida|O comprimento do traço é inválido|La longueur du trait est invalide|Ungültige Strichlänge|笔画长度无效
+Invalid Drawing point|El punto del dibujo no es válido|O ponto do desenho é inválido|Le point du dessin est invalide|Ungültiger Zeichnungspunkt|绘图点无效
+Drawing point is outside the supported frame|El punto queda fuera del área de dibujo|O ponto está fora da área de desenho|Le point est hors du cadre de dessin|Der Punkt liegt außerhalb des Zeichenbereichs|绘图点超出支持范围
+Invalid planar pencil stroke|El trazo de lápiz en el plano no es válido|O traço de lápis no plano é inválido|Le trait de crayon sur le plan est invalide|Ungültiger Stiftstrich in der Skizzenebene|平面铅笔笔画无效
+Invalid Sketch point|El punto del boceto no es válido|O ponto do esboço é inválido|Le point du croquis est invalide|Ungültiger Skizzenpunkt|草图点无效
+Invalid surface samples|Los puntos de la superficie no son válidos|Os pontos da superfície são inválidos|Les points de surface sont invalides|Ungültige Oberflächenpunkte|表面采样点无效
+Unknown drawing part|No se encontró la pieza del dibujo|A peça do desenho não foi encontrada|La pièce du dessin est introuvable|Das Teil der Zeichnung wurde nicht gefunden|找不到绘图关联的零件
+Invalid Surface point|El punto de la superficie no es válido|O ponto da superfície é inválido|Le point de surface est invalide|Ungültiger Oberflächenpunkt|表面点无效
+Invalid arrow endpoints|Los extremos de la flecha no son válidos|As extremidades da seta são inválidas|Les extrémités de la flèche sont invalides|Ungültige Pfeilendpunkte|箭头端点无效
+Invalid Arrow endpoint|El extremo de la flecha no es válido|A extremidade da seta é inválida|L’extrémité de la flèche est invalide|Ungültiger Pfeilendpunkt|箭头端点无效
+Invalid Projected drawing point|El punto proyectado del dibujo no es válido|O ponto projetado do desenho é inválido|Le point projeté du dessin est invalide|Ungültiger projizierter Zeichnungspunkt|投影绘图点无效
+Invalid number of drawing views|La cantidad de vistas del dibujo no es válida|A quantidade de vistas do desenho é inválida|Le nombre de vues du dessin est invalide|Ungültige Anzahl von Zeichnungsansichten|绘图视图数量无效
+Invalid drawing view|La vista del dibujo no es válida|A vista do desenho é inválida|La vue du dessin est invalide|Ungültige Zeichnungsansicht|绘图视图无效
+Invalid annotation color|El color de la anotación no es válido|A cor da anotação é inválida|La couleur de l’annotation est invalide|Ungültige Anmerkungsfarbe|标注颜色无效
+A drawing requires an annotated capture|El dibujo necesita una captura con las marcas|O desenho precisa de uma captura com as marcas|Le dessin nécessite une capture annotée|Die Zeichnung benötigt ein Bild mit Markierungen|绘图需要带标注的截图
+Each drawing view requires an annotated capture|Cada vista del dibujo necesita una captura con sus marcas|Cada vista do desenho precisa de uma captura com suas marcas|Chaque vue du dessin nécessite une capture annotée|Jede Zeichnungsansicht benötigt ein Bild mit Markierungen|每个绘图视图都需要带标注的截图
 Invalid projected drawing|El dibujo proyectado no es válido|O desenho projetado é inválido|Le dessin projeté n’est pas valide|Projizierte Skizze ist ungültig|投影绘图无效
 `;
 

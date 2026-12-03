@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7
+
+- Sketch on a shared plane with Pencil, including in empty space, or draw a directional 3D arrow. Orbit the model and reopen a comment to see the marks in place.
+- Combine up to four drawing views in one comment. Toggle annotations individually or together, and match points and regions to their comment by color.
+- Right-drag to orbit, Shift + right-drag to pan, and use the wheel to zoom across review tools. The viewer shows the active controls.
+- Expand long part selections on demand. Large reviews keep space for the comment editor and history.
+
 ## 0.1.6
 
 - Use StlJam in English, Spanish, Brazilian Portuguese, French, German, or Simplified Chinese. The app picks a supported browser language and saves your choice under **Help → Language**.

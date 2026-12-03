@@ -24,6 +24,9 @@ test('has translations for every bound UI label and preserves interpolated data'
     const tokens = new Set(message.match(/\{\w+\}/g));
     for (const label of localized) for (const token of label.match(/\{\w+\}/g) ?? []) assert.ok(tokens.has(token), token);
   }
+  for (const key of ['Invalid planar pencil stroke', 'Unknown drawing part', 'Invalid arrow endpoints', 'Invalid Sketch point', 'Invalid annotation color']) {
+    assert.ok(translations.has(key), key);
+  }
   assert.equal(setLanguage('es'), true);
   assert.equal(t('Hide {name}', { name: '<b>{count}</b>' }), 'Ocultar <b>{count}</b>');
   assert.equal(formatNumber(3.5), '3,5');

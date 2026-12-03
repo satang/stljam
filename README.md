@@ -11,7 +11,7 @@ StlJam runs locally in your browser and opens STL, 3MF, and GLB files. [Try the 
 ## How it works
 
 1. **Open a model.** Load your own files or review a preview your agent exported from CAD.
-2. **Show what you mean.** Isolate a part, cut through it, mark a surface, or measure a gap. Your comment keeps the camera view and annotations.
+2. **Show what you mean.** Isolate a part, cut through it, mark a surface, or measure a gap. Sketch a proposed shape with Pencil or draw a 3D arrow to indicate a direction. Your comment keeps the camera views and annotations as you orbit.
 3. **Send feedback and compare.** Submit your notes together. A connected agent can pick them up, edit the CAD source, and publish a new preview at the same link. The earlier version and its comments stay available.
 
 See the [user guide](docs/guide.md) and the [GitHub wiki](https://github.com/satang/stljam/wiki) for more examples.
@@ -30,7 +30,7 @@ npm start
 
 Open [StlJam](http://127.0.0.1:32410) and choose **Load models**. The viewer loads on your machine and the checkout has no npm runtime dependencies.
 
-To use the CLI outside the checkout, install the `.tgz` from [GitHub Releases](https://github.com/satang/stljam/releases) with `npm install --global ./stljam-0.1.6.tgz`, then run `stljam serve`. Use `stljam demo` and `stljam demo --next` in place of the checkout commands below.
+To use the CLI outside the checkout, install the `.tgz` from [GitHub Releases](https://github.com/satang/stljam/releases) with `npm install --global ./stljam-0.1.7.tgz`, then run `stljam serve`. Use `stljam demo` and `stljam demo --next` in place of the checkout commands below.
 
 To try the review flow with the included synthetic gearbox, run this in a second terminal:
 
