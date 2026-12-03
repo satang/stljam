@@ -10,7 +10,7 @@ Use **Help → Language** to change the interface language. On your first visit,
 
 Start StlJam and load the example gearbox using the [quick start](../README.md#quick-start). The demo includes both versions, so you can try a complete review before connecting an agent.
 
-1. Open the demo link and select **Housing** in the parts list. Choose **Isolate selection** below the list to show only the housing. With no part selected, the same button reads **Hide all**. Choose **Show all** whenever you want to restore the full assembly.
+1. Open the demo link and select **Housing** in the parts list. Choose **Isolate selection** below the list to show only the housing. Click the empty background in selection mode to deselect it. **Hide all** and **Show all** control visibility with or without a selection.
 2. Turn on **Section** and move the plane to expose a wall. Choose **Measure** and click the two surfaces you want to measure between. The viewer shows the endpoints and the straight-line distance on the mesh.
 3. Choose **Region** and drag over the wall you want to discuss. The outline keeps its orientation in the model as you orbit. A region can include multiple visible parts. Isolate a part first to focus your feedback on it. For a single location, use **Point**.
 4. Write a comment in the lower-right composer. For example, “Thicken this wall outward and keep the inside face in place.” Choose **Add comment** or press Enter to add it to the list. You can add more comments and edit or remove them before sending.
@@ -20,6 +20,8 @@ Start StlJam and load the example gearbox using the [quick start](../README.md#q
 StlJam sends the original view and, for marked or measured geometry, a close-up with feature edges and separate part colors. With an active section, the close-up looks straight at the saved plane. A close-up can help locate mating surfaces. Use the editable CAD model to verify clearances.
 
 For large assemblies, use the pushpin beside a part or group to add it to **Pinned**. Use its eye to show or hide the item, including the contents of a pinned group. Choose a pinned group's name to open it in the assembly tree. Click the pushpin again to remove it from **Pinned**. Pins are saved per project in the current browser and carry across versions when a part keeps its ID or a group keeps its path.
+
+To comment on several whole parts together, leave them visible and choose **Comment on visible parts** in the comment form. Expand **Parts** to check the names, write the note, and choose **Add comment**. The comment keeps that set of parts even if you later show or hide others.
 
 Drag the dotted handle to reorder pinned parts, or focus it and press the Up or Down arrow key. StlJam saves the order with your pins. Drag the right edge of the Parts panel to resize it, or focus the divider and use the Left and Right arrow keys. The width preference applies to all projects in the current browser.
 

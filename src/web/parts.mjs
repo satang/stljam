@@ -174,14 +174,15 @@ export function renderPartList(list, pinnedList, { parts, changes, selected, pin
     pin.title = t(isPinned ? 'Unpin {name}' : 'Pin {name}', { name: label });
     return addIcon(pin, 'pin');
   };
-  const reorderHandle = (row, id, label, color) => {
+  const reorderHandle = (row, id, label, color, reorder) => {
     const handle = control(document.createElement('button'), `pinned:move:${id}`);
     handle.type = 'button';
     handle.className = 'part-grip';
     handle.setAttribute('aria-label', t('Reorder {name}', { name: label }));
     handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
     handle.title = t('Drag to reorder or use the arrow keys');
-    enableReorder(handle, row, pinnedList, onReorder);
+    handle.disabled = !reorder;
+    if (reorder) enableReorder(handle, row, pinnedList, onReorder);
     if (color !== undefined) handle.style.setProperty('--part-color', `#${color.toString(16).padStart(6, '0')}`);
     row.append(addIcon(handle, 'grip'));
   };
@@ -197,7 +198,7 @@ export function renderPartList(list, pinnedList, { parts, changes, selected, pin
     showLabel(select, label, !prefix && change ? t(change) : undefined);
     const color = colors.get(id);
     if (color !== undefined) select.style.setProperty('--part-color', `#${color.toString(16).padStart(6, '0')}`);
-    if (reorder) reorderHandle(row, id, label, color);
+    if (prefix === 'pinned:') reorderHandle(row, id, label, color, reorder);
     else addIcon(select, 'cube');
     row.append(pinButton(id, label, prefix), select, visibility(label, [id], `${prefix}visibility:${id}`));
     return row;
@@ -213,7 +214,7 @@ export function renderPartList(list, pinnedList, { parts, changes, selected, pin
     else expand.setAttribute('aria-expanded', String(expanded.has(node.key)));
     const count = prefix ? 0 : node.ids.filter(id => changes.has(id)).length;
     showLabel(expand, node.name, count ? t(count === 1 ? '{count} changed part' : '{count} changed parts', { count }) : undefined);
-    if (reorder) reorderHandle(head, id, node.name);
+    if (prefix === 'pinned:') reorderHandle(head, id, node.name, undefined, reorder);
     head.append(pinButton(id, node.name, prefix), expand, visibility(node.name, node.ids, `${prefix}group-visibility:${node.key}`));
     return head;
   };

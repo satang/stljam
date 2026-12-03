@@ -59,6 +59,7 @@ export const maxCommentMarks = 12;
 export const maxPaintSamples = 400;
 
 export function targetMarks(target) {
+  if (target?.kind === 'parts') return target.partIds.map(partId => ({ kind: 'part', partId }));
   return target?.kind === 'group' ? target.marks : target ? [target] : [];
 }
 
@@ -166,7 +167,12 @@ export function annotation(input, model) {
   const partIds = new Set(model.parts.map(part => part.id));
   const hasPart = id => partIds.has(id);
   let anchor;
-  if (target.kind === 'group') {
+  if (target.kind === 'parts') {
+    const ids = target.partIds;
+    requireValue(Array.isArray(ids) && ids.length >= 2 && ids.length <= partIds.size &&
+      new Set(ids).size === ids.length && ids.every(hasPart), 'Invalid comment parts');
+    anchor = { kind: 'parts', partIds: [...ids] };
+  } else if (target.kind === 'group') {
     requireValue(Array.isArray(target.marks) && target.marks.length >= 2 && target.marks.length <= maxCommentMarks, 'Invalid number of marks');
     anchor = { kind: 'group', marks: target.marks.map(mark => {
       requireValue(['point', 'region', 'paint'].includes(mark?.kind), 'Only points, regions and paint strokes can be grouped');
@@ -238,6 +244,10 @@ export function feedbackMarkdown(batch, baseUrl = '') {
       return [
         `## ${comment.id}${target.partId ? ` · ${target.partId}` : ''}`,
         comment.text,
+        target.kind === 'parts' && `Parts: ${target.partIds.map(id => {
+          const source = sources?.find(item => item.partId === id)?.source;
+          return source ? `${id} (${source})` : id;
+        }).join(', ')}`,
         target.point && pointLine(target),
         region && `${surfaceLabel(target)} with part-local surface samples:\n${region.join('\n')}`,
         grouped && `Marks:\n${grouped.join('\n')}`,

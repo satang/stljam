@@ -1,5 +1,7 @@
 // Columns: English key | Spanish | Brazilian Portuguese | French | German | Simplified Chinese.
 const entries = `
+Comment on visible parts ({count})|Comentar piezas visibles ({count})|Comentar peças visíveis ({count})|Commenter les pièces visibles ({count})|Sichtbare Teile kommentieren ({count})|评论可见零件（{count}）
+Select a part or click the background to deselect|Seleccioná una pieza o hacé clic en el fondo para deseleccionar|Selecione uma peça ou clique no fundo para desmarcar|Sélectionnez une pièce ou cliquez sur le fond pour désélectionner|Teil auswählen oder in den Hintergrund klicken, um die Auswahl aufzuheben|选择零件，或点击背景取消选择
 Hide annotations|Ocultar marcas|Ocultar marcas|Masquer les annotations|Anmerkungen ausblenden|隐藏标注
 Show annotations|Mostrar marcas|Mostrar marcas|Afficher les annotations|Anmerkungen einblenden|显示标注
 Left: |Izquierdo: |Esquerdo: |Gauche : |Links: |左键：

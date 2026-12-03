@@ -332,7 +332,7 @@ export class Store {
           measurement = { ...measurement, endpoints: { a: attachSource(measurement.endpoints.a), b: attachSource(measurement.endpoints.b) } };
         }
         return { ...comment, measurement, source: sourceFor(target.partId),
-          sources: target.parts || target.kind === 'group' ? [...ids].map(partId => ({ partId, source: sourceFor(partId) })) : undefined };
+          sources: target.parts || target.kind === 'group' || target.kind === 'parts' ? [...ids].map(partId => ({ partId, source: sourceFor(partId) })) : undefined };
       }) };
     });
   }

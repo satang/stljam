@@ -121,6 +121,50 @@ async function checkLayout(id, count, versions, layout) {
   await page.close();
 }
 
+async function checkPartActions(id, width) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, locale: 'es-AR' });
+  try {
+    await page.goto(base + '/review/' + id);
+    await page.locator('#dimensions').filter({hasText:'mm'}).waitFor();
+    const clickControl = key => page.locator(`[data-control="${key}"]`).click();
+    await clickControl('pin:part-0');
+    await clickControl('pin:part-1');
+    const pinned = page.locator('[data-control="pinned:pin:part-0"]');
+    const x = (await pinned.boundingBox()).x;
+    await clickControl('pinned:pin:part-1');
+    assert.equal((await pinned.boundingBox()).x, x);
+    assert(await page.locator('#pinned-list button.part-grip').isHidden());
+    await clickControl('part:part-0');
+    assert(await page.locator('#isolate-parts').isEnabled());
+    await page.locator('#viewport canvas').first().click({position:{x:12,y:65}});
+    assert(await page.locator('#isolate-parts').isDisabled());
+    await clickControl('part:part-0');
+    await page.click('#hide-parts');
+    assert(await page.locator('#hide-parts').isDisabled());
+    await page.click('#show-all');
+    await clickControl('visibility:part-2');
+    await page.getByRole('button',{name:'Comentar piezas visibles (2)'}).click();
+    assert(await page.locator('#comment').evaluate(el => el === document.activeElement));
+    await page.locator('#target-parts summary').focus();
+    await page.keyboard.press('Enter');
+    await screenshot(page, id+'-two-visible');
+    await page.click('#show-all');
+    await page.fill('#comment','Revisar el encastre entre estas piezas.');
+    await page.click('#add-comment');
+    await page.locator('.comment-card').first().waitFor();
+    const comment = db.review(id).comments.at(-1);
+    assert.deepEqual(comment.target, {kind:'parts',partIds:['part-0','part-1']});
+    await page.reload();
+    await page.locator('.comment-open').first().click();
+    assert.equal(await page.locator('#target-parts summary').innerText(),'Piezas (2)');
+    await page.click('#submit');
+    await page.locator('#closed-review').waitFor();
+    const [feedback] = await (await fetch(base+'/api/projects/'+id+'/feedback')).json();
+    assert.deepEqual(feedback.comments[0].sources.map(item => item.partId), ['part-0','part-1']);
+    assert.match(feedback.markdown,/Parts: part-0.*part-1/);
+  } finally { await page.close(); }
+}
+
 async function checkNavigation() {
   const page = await browser.newPage({viewport:{width:1440,height:900}});
   const key = 'stljam:view:gearbox-demo:1';
@@ -304,6 +348,11 @@ try {
   browser = await chromium.launch({executablePath:process.env.STLJAM_BROWSER, args:['--enable-unsafe-swiftshader']});
   await runDemo(base,data);
   const templates=db.review('gearbox-demo').versions[0].model.parts;
+  for (const width of [1500, 1050]) {
+    const id = 'selection-' + width;
+    makeScene(id, templates, 3, 1);
+    await checkPartActions(id, width);
+  }
   for(const [id,count,versions] of [['small',1,1],['normal',3,2],['large',24,7]]) {
     const parts=makeScene(id,templates,count,versions);
     if(count>1) {

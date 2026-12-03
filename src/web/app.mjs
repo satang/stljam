@@ -244,6 +244,13 @@ function draftsForVersion() {
 }
 
 function updateComposer() {
+  const visible = visiblePartIds();
+  const scope = $('comment-visible');
+  const scopedToVisible = target.kind === 'parts' && target.partIds.length === visible.length
+    && target.partIds.every(id => !viewer.hidden.has(id));
+  scope.hidden = !visible.length || isMark(target) || Boolean(rulerStart) || scopedToVisible;
+  scope.disabled = commentBusy;
+  scope.textContent = t('Comment on visible parts ({count})', { count: visible.length });
   const typing = Boolean($('comment').value.trim());
   const draft = roundDraft();
   const correcting = draft && !draft.additional;
@@ -450,7 +457,7 @@ function syncToolHint() {
   const hints = { point: 'Pick a point on the part', measure: 'Measure distance: select point A',
     region: 'Drag a box over visible surfaces.', paint: 'Drag to paint.', erase: 'Drag to erase.',
     pencil: viewer?.section ? 'Sketch on the section plane' : 'Sketch on a shared plane', arrow: 'Draw an arrow' };
-  $('tool-hint').textContent = t(rulerStart ? 'Select point B' : hints[mode] ?? (drawingPanel ? 'Orbit' : 'Select a part'));
+  $('tool-hint').textContent = t(rulerStart ? 'Select point B' : hints[mode] ?? (drawingPanel ? 'Orbit' : 'Select a part or click the background to deselect'));
 
 }
 
@@ -517,7 +524,14 @@ function appendDrawing(stroke, view) {
 }
 
 function onPick(hit) {
-  if (!hit || modelLoading || commentBusy) return;
+  if (modelLoading || commentBusy) return;
+  if (!hit) {
+    if (mode || drawingPanel) return;
+    selected = undefined;
+    if (!reviewClosed() && ['part', 'parts'].includes(target.kind)) setTarget({ kind: 'assembly' });
+    renderParts();
+    return;
+  }
   if (reviewClosed()) {
     selected = hit.partId;
     renderParts(true);
@@ -543,7 +557,7 @@ function onPick(hit) {
   const marking = mode === 'point';
   selected = hit.partId;
   if (marking) appendMark({ kind: 'point', partId: hit.partId, point: hit.point, normal: hit.normal, surface: hit.surface });
-  else if (target.kind === 'part' || target.kind === 'assembly') setTarget({ kind: 'part', partId: hit.partId });
+  else if (!isMark(target)) setTarget({ kind: 'part', partId: hit.partId });
   setMode(undefined);
   renderParts(true);
   if (marking) focusComposer();
@@ -569,6 +583,7 @@ function displayMeasurement() {
   fillPartDetails($('target-parts'), names);
   const label = commentContext(target, measurement, partName, rulerStart, draftDrawings[0]?.drawing, Boolean(names.length));
   $('target').textContent = label;
+  $('target').hidden = target.kind === 'parts' && !measurement && !rulerStart && !draftDrawings.length;
   $('target').title = label;
   $('target').toggleAttribute('data-marked', target.kind !== 'assembly' || Boolean(measurement || rulerStart || draftDrawings.length));
   $('target').toggleAttribute('data-measurement', Boolean(measurement || rulerStart));
@@ -615,7 +630,11 @@ function changesFromPrevious(parts) {
 
 function selectPart(id) {
   selected = id;
-  if (!reviewClosed() && (target.kind === 'part' || target.kind === 'assembly')) setTarget({ kind: 'part', partId: id });
+  if (!reviewClosed() && !isMark(target)) setTarget({ kind: 'part', partId: id });
+}
+
+function visiblePartIds() {
+  return (currentVersion()?.model.parts ?? []).filter(part => !viewer.hidden.has(part.id)).map(part => part.id);
 }
 
 function renderParts(reveal = false, { save = true, revealGroup, revealInTree = false } = {}) {
@@ -632,13 +651,10 @@ function renderParts(reveal = false, { save = true, revealGroup, revealInTree = 
   $('parts-removed').textContent = removed ? t('{count} removed since v{version}', { count: removed, version: since }) : '';
   $('undo-parts').disabled = !partUndo.length;
   $('redo-parts').disabled = !partRedo.length;
-  const isolate = parts.some(part => part.id === selected);
-  const hideParts = $('hide-parts');
-  hideParts.textContent = isolate ? t('Isolate selection') : t('Hide all');
-  hideParts.classList.toggle('isolate-action', isolate);
-  addIcon(hideParts, isolate ? 'isolate' : 'eyeOff');
-  hideParts.disabled = parts.every(({ id }) => viewer.hidden.has(id) === (id !== selected));
-  $('show-all').hidden = !parts.some(({ id }) => viewer.hidden.has(id));
+  $('isolate-parts').disabled = !selected || parts.every(({ id }) => viewer.hidden.has(id) === (id !== selected));
+  $('hide-parts').disabled = !visiblePartIds().length;
+  $('show-all').disabled = !parts.some(({ id }) => viewer.hidden.has(id));
+  updateComposer();
   renderPartList($('parts'), $('pinned-list'), {
     parts, changes, selected, pinned: pinnedParts, hidden: viewer.hidden, colors: viewer.partColors, expanded: expandedPartGroups,
     revealId: reveal ? selected : undefined, revealGroup, revealInTree, button,
@@ -1191,7 +1207,19 @@ async function boot() {
   $('compare').addEventListener('click', safe(() => comparedVersion
     ? closeCompare() : compare([...review.versions].reverse().find(version => version.number !== active).number)));
   $('compare-version').addEventListener('change', safe(event => compare(Number(event.target.value))));
-  $('hide-parts').addEventListener('click', () => {
+  $('comment-visible').addEventListener('click', () => {
+    if (modelLoading || commentBusy || reviewClosed()) return;
+    const partIds = visiblePartIds();
+    if (!partIds.length) return;
+    selectComment(undefined);
+    selected = partIds.length === 1 ? partIds[0] : undefined;
+    setMode(undefined);
+    setTarget(selected ? { kind: 'part', partId: selected } : { kind: 'parts', partIds });
+    renderParts();
+    $('comment').focus();
+  });
+  $('hide-parts').addEventListener('click', () => setHidden(currentVersion().model.parts.map(part => part.id)));
+  $('isolate-parts').addEventListener('click', () => {
     if (modelLoading) return;
     setHidden(currentVersion().model.parts.filter(part => part.id !== selected).map(part => part.id));
   });

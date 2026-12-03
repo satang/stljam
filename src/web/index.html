@@ -88,8 +88,9 @@
       </section>
       <div id="parts" aria-label="Assembly parts" data-i18n-aria-label="Assembly parts" tabindex="-1"></div>
       <div class="part-actions">
+        <button id="isolate-parts" class="isolate-action" data-icon="isolate" disabled data-i18n="Isolate selection">Isolate selection</button>
         <button id="hide-parts" class="quiet-button" data-icon="eyeOff" disabled data-i18n="Hide all">Hide all</button>
-        <button id="show-all" class="quiet-button" data-icon="eye" hidden data-i18n="Show all">Show all</button>
+        <button id="show-all" class="quiet-button" data-icon="eye" disabled data-i18n="Show all">Show all</button>
       </div>
       <div id="parts-resize" role="separator" aria-label="Parts panel width" data-i18n-aria-label="Parts panel width" aria-controls="parts-panel" aria-orientation="vertical" tabindex="0"></div>
     </aside>
@@ -167,6 +168,7 @@
           </div>
           <details id="target-parts" class="context-parts" hidden></details>
           <div class="mark-actions">
+            <button type="button" id="comment-visible" class="quiet-button" hidden></button>
             <button type="button" id="undo-mark" class="quiet-button" title="Undo the last mark or erase" data-i18n-title="Undo the last mark or erase" hidden data-i18n="Undo last">Undo last</button>
             <button type="button" id="clear-target" class="quiet-button" data-icon="close" hidden data-i18n="Clear">Clear</button>
           </div>

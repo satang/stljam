@@ -11,7 +11,9 @@ export function commentContext(target, measurement, partName, start, drawing, co
     const { endpoints } = measurement;
     items.push([`${t('Measure')} · ${dimensionLabel(meshDistance(measurement))}`, !compact && endpoints && `${namedPoint('A', endpoints.a)} → ${namedPoint('B', endpoints.b)}`].filter(Boolean).join(' · '));
   }
-  if (target.kind === 'group') {
+  if (target.kind === 'parts') {
+    items.push(compact ? t('Parts ({count})', { count: target.partIds.length }) : target.partIds.map(partName).join(', '));
+  } else if (target.kind === 'group') {
     const ids = new Set(target.marks.flatMap(mark => mark.parts ? mark.parts.map(part => part.partId) : [mark.partId]));
     items.push([t('{count} marks', { count: target.marks.length }), !compact && [...ids].map(partName).join(', ')].filter(Boolean).join(' · '));
   } else if (target.parts) {
