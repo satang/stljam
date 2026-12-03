@@ -23,7 +23,7 @@ For large assemblies, use the pushpin beside a part or group to add it to **Pinn
 
 Drag the dotted handle to reorder pinned parts, or focus it and press the Up or Down arrow key. StlJam saves the order with your pins. Drag the right edge of the Parts panel to resize it, or focus the divider and use the Left and Right arrow keys. The width preference applies to all projects in the current browser.
 
-An amber dot marks parts added or updated since the previous published version. **Isolate changed parts** frames the changed parts and opens a list. Click a name to frame and select that part in the assembly tree, or use its pushpin to add it to **Pinned**. **Restore previous view** restores the camera, section and visibility and keeps your selection highlighted in the tree. The Parts heading lists removals separately.
+An amber dot marks parts added or updated since the previous published version. **Isolate changed parts** frames the changed parts and opens a list. Click a name to frame and select that part in the assembly tree, or use its pushpin to add it to **Pinned**. **Restore previous view** restores the camera, section and visibility and keeps your selection highlighted in the tree. Changing visibility, camera or section manually keeps the current view and ends the isolation shortcut. Use the Parts undo and redo buttons to step through visibility changes. The Parts heading lists removals separately.
 
 Use **Undo** and **Redo** in the Parts header to reverse visibility changes, pinning, and pinned order in the current version. The pushpin sits to the left of the part name and the visibility eye sits to its right.
 

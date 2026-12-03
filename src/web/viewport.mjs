@@ -40,7 +40,7 @@ function cutMaterial() {
 }
 
 export class Viewport {
-  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onDraw = () => {}, canDraw = () => false, onCamera = () => {}, onResize = () => {} } = {}) {
+  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onDraw = () => {}, canDraw = () => false, onCamera = () => {}, onManualCamera = () => {}, onResize = () => {} } = {}) {
     this.parent = parent;
     this.onCamera = onCamera;
     this.parts = new Map();
@@ -70,7 +70,11 @@ export class Viewport {
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(100, -100, 100);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    let navigating = false;
+    this.controls.addEventListener('start', () => { navigating = true; });
+    this.controls.addEventListener('end', () => { navigating = false; });
     this.controls.addEventListener('change', () => {
+      if (navigating && !this.restoring) onManualCamera();
       this.render();
       if (!this.restoring) this.onCamera(this.view());
     });

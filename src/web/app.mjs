@@ -659,15 +659,19 @@ function setHidden(values) {
 
 function changeParts(kind, values) {
   if (modelLoading) return;
-  if (kind === 'visibility' && beforeChangedView) return applyPartChange(kind, values);
   const current = kind === 'pins' ? pinnedParts : viewer.hidden;
   const before = [...current];
   const after = [...values];
   if (before.length === after.length && after.every((id, index) => kind === 'pins' ? id === before[index] : current.has(id))) return;
+  if (kind === 'visibility') leaveChangedView();
+  recordPartChange(kind, before, after);
+  applyPartChange(kind, after);
+}
+
+function recordPartChange(kind, before, after) {
   partUndo.push({ kind, before, after });
   if (partUndo.length > 40) partUndo.shift();
   partRedo = [];
-  applyPartChange(kind, after);
 }
 
 function applyPartChange(kind, values) {
@@ -688,6 +692,16 @@ function stepPartHistory(from, to, state) {
   to.push(change);
   if (change.kind === 'visibility') restoreChangedView();
   applyPartChange(change.kind, change[state]);
+}
+
+function leaveChangedView() {
+  if (!beforeChangedView) return;
+  const previous = beforeChangedView.hidden;
+  beforeChangedView = undefined;
+  if (previous.length !== viewer.hidden.size || previous.some(id => !viewer.hidden.has(id))) {
+    recordPartChange('visibility', previous, [...viewer.hidden]);
+  }
+  renderParts();
 }
 
 function restoreChangedView() {
@@ -720,7 +734,7 @@ function toggleChangedView() {
   const { changes } = changesFromPrevious(parts);
   if (!changes.size) return;
   beforeChangedView = viewer.view();
-  applySection(undefined);
+  applySection(undefined, false);
   applyPartChange('visibility', parts.filter(part => !changes.has(part.id)).map(part => part.id));
   viewer.fit(null);
 }
@@ -749,7 +763,8 @@ function syncViewPreset() {
   if (preset && $('view').value !== preset) $('view').value = preset;
 }
 
-function applySection(section) {
+function applySection(section, manual = true) {
+  if (manual) leaveChangedView();
   viewer.setSection(section);
   comparison?.setSection(section);
   syncSectionControls();
@@ -766,7 +781,7 @@ async function compare(number) {
   const version = review.versions.find(version => version.number === number);
   if (!version) return;
   $('comparison').hidden = false;
-  comparison ??= new Viewport($('comparison'), { onCamera: view => { viewer.restore(view, true); syncViewPreset(); updateMarker(); } });
+  comparison ??= new Viewport($('comparison'), { onManualCamera: leaveChangedView, onCamera: view => { viewer.restore(view, true); syncViewPreset(); updateMarker(); } });
   comparison.controls.enabled = !viewer.drawingTool();
   if (await comparison.load(version.model, true, viewer.partColors)) {
     comparedVersion = number;
@@ -1116,7 +1131,7 @@ async function boot() {
   $('versions').hidden = false;
   $('version-label').hidden = false;
   viewer = new Viewport($('viewport'), {
-    onPick, onResize: updateMarker,
+    onPick, onManualCamera: leaveChangedView, onResize: updateMarker,
     onRegion: region => markSurface(region, t('Drag a box over a visible surface')),
     onPaint: paint => markSurface(paint, t('Drag the brush over a visible surface')),
     canErase,
@@ -1150,8 +1165,13 @@ async function boot() {
   });
   $('show-all').addEventListener('click', () => setHidden([]));
   $('show-changed-parts').addEventListener('click', toggleChangedView);
-  $('view').addEventListener('change', event => { if (active && !modelLoading) viewer.fit(event.target.value === 'custom' ? null : event.target.value); });
-  $('fit').addEventListener('click', () => { if (active && !modelLoading) viewer.fit(null); });
+  function fitManualView(direction) {
+    if (!active || modelLoading) return;
+    leaveChangedView();
+    viewer.fit(direction);
+  }
+  $('view').addEventListener('change', event => fitManualView(event.target.value === 'custom' ? null : event.target.value));
+  $('fit').addEventListener('click', () => fitManualView(null));
   $('section').addEventListener('click', () => { if (active) applySection(viewer.section ? undefined : sectionAt($('axis').value)); });
   $('axis').addEventListener('change', event => applySection(sectionAt(event.target.value)));
   $('offset').addEventListener('input', event => applySection({ ...viewer.section, offset: Number(event.target.value) }));
