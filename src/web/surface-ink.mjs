@@ -14,40 +14,31 @@ export function surfaceInk(stroke, parts) {
   }
   for (const [partId, segments] of byPart) {
     const positions = [], others = [], offsets = [];
-    function quad(a, b, wing) {
+    for (const [a,b] of segments) {
       for (const [end, side] of [[0,-1],[1,-1],[1,1],[0,-1],[1,1],[0,1]]) {
         positions.push(...(end ? b : a));
         others.push(...(end ? a : b));
-        offsets.push(end ? -side : side, wing && !end ? wing : 0, end ? 1 : 0);
+        offsets.push(end ? -side : side);
       }
-    }
-    for (const [a,b] of segments) {
-      quad(a,b,0);
-      if (stroke.kind === 'arrow') { quad(a,b,-1); quad(a,b,1); }
     }
     for (const [color, thickness] of [[0x16101d, 5], [0xfffef4, 2.8]]) {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('otherEnd', new THREE.Float32BufferAttribute(others, 3));
-      geometry.setAttribute('inkOffset', new THREE.Float32BufferAttribute(offsets, 3));
+      geometry.setAttribute('inkOffset', new THREE.Float32BufferAttribute(offsets, 1));
       const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
       const size = { value: new THREE.Vector2(1,1) };
       material.onBeforeCompile = shader => {
         shader.uniforms.inkSize = size;
         shader.uniforms.inkWidth = { value: thickness };
-        shader.vertexShader = 'attribute vec3 otherEnd, inkOffset; uniform vec2 inkSize; uniform float inkWidth;\n' + shader.vertexShader;
+        shader.vertexShader = 'attribute vec3 otherEnd; attribute float inkOffset; uniform vec2 inkSize; uniform float inkWidth;\n' + shader.vertexShader;
         shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', [
           '#include <project_vertex>',
           'vec4 other = projectionMatrix * modelViewMatrix * vec4(otherEnd, 1.);',
           'vec2 delta = (other.xy/other.w - gl_Position.xy/gl_Position.w) * inkSize * .5;',
           'vec2 dir = delta / max(length(delta), .001);',
           'vec2 normal = vec2(-dir.y, dir.x);',
-          'if (inkOffset.y != 0.) {',
-          '  float head = min(14., length(delta)*.45);',
-          '  gl_Position = other;',
-          '  gl_Position.xy += (-dir + normal*inkOffset.y*.55)*head*2./inkSize * other.w;',
-          '}',
-          'gl_Position.xy += normal * inkOffset.x * inkWidth / inkSize * gl_Position.w;',
+          'gl_Position.xy += normal * inkOffset * inkWidth / inkSize * gl_Position.w;',
           'gl_Position.z -= .000004 * gl_Position.w;'
         ].join('\n'));
       };

@@ -27,12 +27,21 @@ export function drawStrokes(ctx, strokes, width, height) {
   const pixel = ([x, y]) => [width / 2 + x * scale, height / 2 + y * scale];
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const { kind, points } of strokes) {
+  for (const { kind, points, endOn } of strokes) {
     const start = pixel(points[0]);
     ctx.beginPath();
     ctx.moveTo(...start);
     for (const point of points.slice(1)) ctx.lineTo(...pixel(point));
-    if (kind === 'arrow' && points.length === 2) {
+    if (endOn) {
+      const [x,y] = pixel(points[1]);
+      ctx.beginPath();
+      ctx.arc(x,y,8,0,Math.PI*2);
+      if (endOn === 'toward') { ctx.moveTo(x+1,y); ctx.arc(x,y,1,0,Math.PI*2); }
+      else {
+        ctx.moveTo(x-4,y-4); ctx.lineTo(x+4,y+4);
+        ctx.moveTo(x-4,y+4); ctx.lineTo(x+4,y-4);
+      }
+    } else if (kind === 'arrow' && points.length === 2) {
       const [x, y] = pixel(points[1]);
       const angle = Math.atan2(y - start[1], x - start[0]);
       const size = Math.min(17, Math.hypot(x - start[0], y - start[1]) * .48);

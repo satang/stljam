@@ -29,7 +29,7 @@ Use **Undo** and **Redo** in the Parts header to reverse visibility changes, pin
 
 Each new measurement shows its distance and the A and B part names in the comment composer and the saved comment. The agent also receives each endpoint's local point and surface normal. An endpoint on **Section** fill is identified in the comment context and labeled as a virtual surface for the agent. Pick actual model surfaces when you want the agent to identify the corresponding CAD faces.
 
-Use **Paint** to drag with the left mouse button or a finger across the visible surfaces you want to mark, including across parts. Right-click or right-drag to erase paint, or select **Erase** and use the same gesture as painting. **Undo last** reverses the latest stroke or erase. Press Esc to orbit again. For feedback about several locations, add more marks before writing your comment. StlJam numbers the marks in the order you add them and keeps them together. Use **Clear** to start again.
+Use **Paint** to drag with the left mouse button or a finger across the visible surfaces you want to mark, including across parts. Select **Erase** to remove paint with the same gesture. In every tool, right-drag orbits, Shift + right-drag pans, and the wheel zooms. **Undo last** reverses the latest stroke or erase. Press Esc to orbit again. For feedback about several locations, add more marks before writing your comment. StlJam numbers the marks in the order you add them and keeps them together. Use **Clear** to start again.
 
 Reloading the review in the same browser restores your last view, including hidden parts, the camera, the section plane, and any comment you were composing.
 
@@ -45,7 +45,7 @@ You can also review exported STL, 3MF, or self-contained GLB files using **Load 
 
 ## Correct a submission or add more feedback
 
-Open **Draw** and mark the visible face with **Pencil** or **Arrow**. The light stroke has a dark outline. Right-drag to orbit and continue drawing, or use **Orbit** and select the tool again. Each comment can contain up to four views. Samples that hit the same part follow its surface as you rotate. Free-space ink and older drawings can always be read from their saved view or capture.
+Open **Draw** and mark the visible face with **Pencil** or **Arrow**. The light stroke has a dark outline. Right-drag to orbit and continue drawing, or use **Orbit** and select the tool again. An arrow with two free endpoints lies at orbit-center depth. One surface hit sets the depth of the free endpoint, and two hits define the actual 3D endpoints. Viewed end-on, a circled dot points toward you and a circled cross points away. Each comment can contain up to four views. Samples that hit the same part follow its surface as you rotate. Free-space ink and older drawings can always be read from their saved view or capture.
 
 Adding a comment keeps its points, regions, paint, measurements and strokes visible on that version. Points and regions in one comment share the color of its icon in the list. A region seen from behind uses a muted shade and a shorter dash. Use the eye on a comment to hide its marks, or **Hide annotations** above the list to hide them together. Select the comment to restore its camera and section. **Edit comment and drawing** lets you revise a draft. For feedback already sent, create a correction first.
 

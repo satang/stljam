@@ -144,6 +144,10 @@ function drawingStrokes(input, view, hasPart) {
         requireValue(hit && hasPart(hit.partId), 'Unknown drawing part');
         return { partId: hit.partId, point: vector(hit.point, 3, 'Surface point') };
       });
+      if (kind === 'arrow' && stroke.worldPoints !== undefined) {
+        requireValue(Array.isArray(stroke.worldPoints) && stroke.worldPoints.length === 2, 'Invalid arrow endpoints');
+        return { kind, points: strokePoints, surface, worldPoints: stroke.worldPoints.map(point => vector(point, 3, 'Arrow endpoint')) };
+      }
       return { kind, points: strokePoints, surface };
     }
     const { worldPoints } = stroke;
@@ -236,6 +240,8 @@ export function feedbackMarkdown(batch, baseUrl = '') {
         source && `Source: ${source}`,
         measurement && `Distance: ${measurement.mm.toFixed(3)} mm from A ${coords(measurement.a)} to B ${coords(measurement.b)} in assembly coordinates`,
         measurement?.endpoints && `Measurement endpoints:\n${describeEndpoint('A', measurement.endpoints.a)}\n${describeEndpoint('B', measurement.endpoints.b)}`,
+        [...(drawing ?? []), ...(drawingViews ?? []).flatMap(view => view.drawing)].some(stroke => stroke.kind === 'arrow' && stroke.worldPoints)
+          && '3D arrow worldPoints are ordered from tail to tip in assembly space. They express direction; length is not a load magnitude.',
         drawing && 'Each annotated capture contains a 2D drawing tied to its view. Use the captures to identify the area of interest. Do not infer dimensions or CAD coordinates from the strokes.',
         capture && `${drawing ? 'Annotated capture' : 'Capture'}: ${baseUrl}/assets/${capture}`,
         ...(drawingViews ?? []).map((item, index) => `Annotated capture ${index + 2}: ${baseUrl}/assets/${item.capture}`),

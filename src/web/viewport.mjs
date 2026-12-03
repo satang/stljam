@@ -70,6 +70,8 @@ export class Viewport {
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(100, -100, 100);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+    this.controls.mouseButtons.LEFT = null;
     let navigating = false;
     this.controls.addEventListener('start', () => { navigating = true; });
     this.controls.addEventListener('end', () => { navigating = false; });
@@ -93,7 +95,7 @@ export class Viewport {
       if (this.drawingTool()) event.preventDefault();
     }, { passive: false });
     canvas.addEventListener('contextmenu', event => {
-      if (this.dragMode === 'paint' || this.dragMode === 'erase' || this.drawingTool()) event.preventDefault();
+      event.preventDefault();
     });
     let start;
     canvas.addEventListener('pointerdown', event => {
@@ -104,10 +106,10 @@ export class Viewport {
       start = undefined;
     });
     canvas.addEventListener('pointerdown', event => {
-      if (!this.dragMode || this.drag || (event.button !== 0 && (event.button !== 2 || this.dragMode !== 'paint'))) return;
+      if (!this.dragMode || this.drag || event.button !== 0) return;
       event.stopImmediatePropagation();
       if (this.drawingTool() && !canDraw()) return;
-      const erasing = event.button === 2 || this.dragMode === 'erase';
+      const erasing = this.dragMode === 'erase';
       if (erasing && !canErase()) return;
       canvas.setPointerCapture(event.pointerId);
       const cursor = this.cursor(event);
@@ -145,7 +147,9 @@ export class Viewport {
       this.drag = undefined;
       if (drag.points) {
         if (event.type === 'pointerup' && drag.points.length > 1 && sameDrawingView(this.view(), drag.view)) {
-          onDraw({ kind: drag.mode, points: drag.points, surface: drag.surface }, drag.view);
+          const stroke = { kind: drag.mode, points: drag.points, surface: drag.surface };
+          if (stroke.kind === 'arrow') stroke.worldPoints = this.arrowEndpoints(stroke, drag.view).map(point => point.toArray());
+          onDraw(stroke, drag.view);
         }
         this.drawAnnotations();
       } else if (drag.mode !== 'region') {
@@ -392,10 +396,10 @@ export class Viewport {
     }
   }
 
-  setDragMode(mode) {
+  setDragMode(mode, orbitLeft = false) {
     this.dragMode = mode;
     this.controls.enabled = true;
-    this.controls.mouseButtons.RIGHT = this.drawingTool() ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    this.controls.mouseButtons.LEFT = orbitLeft ? THREE.MOUSE.ROTATE : null;
     this.parent.classList.toggle('drawing-region', Boolean(mode));
     const pointer = this.drag?.pointerId;
     const canvas = this.renderer.domElement;
@@ -433,13 +437,28 @@ export class Viewport {
     return hit ? { partId: hit.partId, point: hit.point } : null;
   }
 
+  arrowEndpoints(stroke, view) {
+    if (stroke.worldPoints) return stroke.worldPoints.map(point => new THREE.Vector3(...point));
+    const hits = stroke.points.map((_, i) => {
+      const hit = stroke.surface?.[i];
+      return hit && this.parts.get(hit.partId)?.localToWorld(new THREE.Vector3(...hit.point));
+    });
+    const center = new THREE.Vector3(...view.center);
+    const basis = new THREE.Matrix4().lookAt(new THREE.Vector3(...view.position), center, this.camera.up);
+    const normal = new THREE.Vector3().setFromMatrixColumn(basis, 2);
+    const reference = hits.find(Boolean);
+    if (reference) center.addScaledVector(normal, reference.clone().sub(center).dot(normal));
+    const span = 2 * view.frame / view.zoom;
+    return stroke.points.map(([x, y], i) => hits[i] ?? new THREE.Vector3(x * span, -y * span, 0).applyMatrix4(basis).add(center));
+  }
+
   setDrawing(drawing, view) {
     this.setSketches(drawing ? [{ drawing, view }] : []);
   }
 
   setSketches(sketches) {
     this.sketches = sketches;
-    const strokes = new Set(sketches.flatMap(sketch => sketch.drawing).filter(stroke => stroke.surface));
+    const strokes = new Set(sketches.flatMap(sketch => sketch.drawing).filter(stroke => stroke.surface && stroke.kind !== 'arrow'));
     let changed = false;
     for (const [stroke, layer] of this.inkLayers) if (!strokes.has(stroke)) {
       disposePaintLayer(layer);
@@ -607,7 +626,20 @@ export class Viewport {
     }
     drawMarkup(ctx, { hue: this.markHue, drag: this.drag?.mode === 'region' && corners(this.drag.start, this.drag.end).map(toPixel) });
     const current = this.view();
-    for (const {drawing: strokes, view: saved} of this.sketches) {
+    for (const {drawing, view: saved} of this.sketches) {
+      for (const arrow of drawing.filter(stroke => stroke.kind === 'arrow')) {
+        const anchors = arrow.surface?.filter(Boolean) ?? [];
+        if (anchors.length && anchors.every(hit => !this.parts.get(hit.partId)?.visible)) continue;
+        const endpoints = this.arrowEndpoints(arrow, saved);
+        const direction = endpoints[1].clone().sub(endpoints[0]).normalize();
+        const alignment = direction.dot(this.camera.getWorldDirection(new THREE.Vector3()));
+        const points = endpoints.map(point => drawingPoint(this.projectWorld(point), width, height));
+        const length = Math.hypot(points[1][0]-points[0][0], points[1][1]-points[0][1]) * Math.min(width,height);
+        const endOn = length < 6 && Math.abs(alignment) > .995 ? (alignment < 0 ? 'toward' : 'away') : undefined;
+        drawStrokes(ctx, [{ kind: 'arrow', points, endOn }], width, height);
+      }
+      const strokes = drawing.filter(stroke => stroke.kind !== 'arrow');
+      if (!strokes.length) continue;
       if (sameDrawingView(current, saved)) drawStrokes(ctx, strokes, width, height);
       else {
         const savedDirection = new THREE.Vector3(...saved.position).sub(new THREE.Vector3(...saved.center)).normalize();

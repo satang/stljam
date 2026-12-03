@@ -74,7 +74,7 @@ h2 { font-size: 1rem; margin-bottom: 1rem; }
 #draw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; background: #1c2c34; }
 #draw[aria-expanded="true"] { border-color: var(--signal-text); color: var(--signal-text); }
 #draw-tools #draw-done { margin-inline-start: auto; }
-#drawing-count { flex-basis: 100%; }
+#drawing-count { order: 1; }
 .drawing-tools { max-inline-size: 100%; }
 .drawing-tools button { min-block-size: 36px; touch-action: manipulation; }
 #draw-done { color: var(--signal-text); border-color: #3a776b; }
@@ -264,3 +264,18 @@ dialog button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywh
 .annotation-eye { position:absolute; right:.3rem; top:.3rem; padding:.4rem; }
 
 .comment-mark-icon { display: inline-flex; margin-inline-end: .35em; vertical-align: middle; }
+
+#viewports { position: relative; }
+.camera-help { position:absolute; z-index:1; right:.65rem; bottom:.65rem; max-width:calc(100% - 1.3rem); pointer-events:none; display:grid; gap:.15rem; padding:.45rem .65rem; border:1px solid #67808b80; border-radius:7px; background:#101a23db; color:#eff7f9; font-size:.76rem; }
+.mouse-help { color:#c7d6dc; }
+@media (hover:none) and (pointer:coarse) { .mouse-help { display:none; } }
+.compose-context, .mark-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; }
+.mark-actions:not(:has(button:not([hidden]))) { display:none; }
+.context-parts { color:var(--muted); font-size:.8rem; min-width:0; }
+.context-parts summary { cursor:pointer; color:var(--signal-text); }
+.context-parts ul { max-height:clamp(3rem, 8dvh, 6rem); overflow:auto; margin:.3rem 0; padding-inline-start:1.4rem; overflow-wrap:anywhere; }
+.comment-card > .context-parts { margin:0 .6rem .45rem; }
+.feedback-header { max-height:32dvh; overflow:auto; overflow-wrap:anywhere; }
+#compose-dock { max-height:50dvh; overflow:auto; }
+#comment-form { gap:.4rem; }
+.project-card { min-width:0; overflow-wrap:anywhere; }

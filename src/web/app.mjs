@@ -1,7 +1,7 @@
 import { t, translatePage } from './i18n.mjs';
 import { Viewport } from './viewport.mjs';
 import { nextMarkHue, commentContext, dimensionLabel as mm, meshDistance } from './markup.mjs';
-import { commentCard, sentRound } from './feedback-list.mjs';
+import { fillPartDetails, commentCard, sentRound } from './feedback-list.mjs';
 import { addIcon } from './icons.mjs';
 import { annotation, maxCommentMarks, maxDrawingStrokes, maxDrawingViews, targetMarks } from '../core/review.mjs';
 import { sameDrawingView } from './drawing.mjs';
@@ -366,7 +366,7 @@ function updateMarker() {
   viewer?.setSketches([...savedComments.flatMap(drawingViews), ...(hidden ? [] : drawings)]);
   $('drawing-restore').hidden = !changedView;
   $('drawing-count').hidden = !draftDrawings.length;
-  $('drawing-count').textContent = draftDrawings.length ? t(draftDrawings.length === 1 ? '{count} drawing view saved with this comment' : '{count} drawing views saved with this comment', { count: draftDrawings.length }) : '';
+  $('drawing-count').textContent = draftDrawings.length ? t(draftDrawings.length === 1 ? '1 view' : '{count} views', { count: draftDrawings.length }) : '';
   syncDrawingViews(drawings, index, changedView);
   $('undo-drawing').disabled = !draftDrawings[at] || Boolean(selectedComment) || commentBusy;
   $('clear-target').hidden = target.kind === 'assembly' && !measurement && !rulerStart && !drawings.length;
@@ -440,17 +440,17 @@ function setMode(next) {
   $('draw-orbit').setAttribute('aria-pressed', String(drawingPanel && !mode));
   $('draw-pencil').setAttribute('aria-pressed', String(mode === 'pencil'));
   $('draw-arrow').setAttribute('aria-pressed', String(mode === 'arrow'));
-  viewer.setDragMode(['region', 'paint', 'erase', 'pencil', 'arrow'].includes(mode) ? mode : undefined);
-  if (comparison) comparison.controls.enabled = !drawing;
+  viewer.setDragMode(['region', 'paint', 'erase', 'pencil', 'arrow'].includes(mode) ? mode : undefined, drawingPanel && !mode);
   syncToolHint();
   displayMeasurement();
 }
 
 function syncToolHint() {
-  const hints = { point: t('Pick a point on the part'), measure: t('Measure distance: select point A'), region: t('Drag a box over visible surfaces. Isolate a part first to select only that part.'), paint: t('Drag to paint. Right-drag to erase. Esc to orbit.'), erase: t('Drag to erase. Esc to orbit.') };
-  $('tool-hint').textContent = viewer.drawingTool()
-    ? t('Drag to draw. Right-drag or choose Orbit to turn the model.')
-    : rulerStart ? t('Select point B') : hints[mode] ?? (draftDrawings.length && draftDrawings.length < maxDrawingViews ? t(drawingPanel ? 'Orbit, then choose Pencil or Arrow to draw from this angle.' : 'Orbit and choose Draw again to add another angle.') : '');
+  const hints = { point: 'Pick a point on the part', measure: 'Measure distance: select point A',
+    region: 'Drag a box over visible surfaces.', paint: 'Drag to paint.', erase: 'Drag to erase.',
+    pencil: 'Draw a freehand line', arrow: 'Draw an arrow' };
+  $('tool-hint').textContent = t(rulerStart ? 'Select point B' : hints[mode] ?? (drawingPanel ? 'Orbit' : 'Select a part'));
+
 }
 
 function restoreDrawingView(view) {
@@ -534,12 +534,25 @@ function onPick(hit) {
   if (marking) focusComposer();
 }
 
+function contextParts(target, measurement, start) {
+  const ids = new Set();
+  for (const mark of targetMarks(target)) {
+    if (mark.partId) ids.add(mark.partId);
+    for (const part of mark.parts ?? []) ids.add(part.partId);
+  }
+  for (const hit of [start, measurement?.endpoints?.a, measurement?.endpoints?.b]) if (hit) ids.add(hit.partId);
+  const names = [...ids].map(partName);
+  return names.length > 1 || names[0]?.length > 40 ? names : [];
+}
+
 function displayMeasurement() {
   if (!mode) syncToolHint();
   const onSection = ['a', 'b'].filter(key => measurement?.endpoints?.[key].surface === 'section').map(key => key.toUpperCase());
   $('measurement').textContent = measurement
     ? [`${t('Mesh distance')} · ${mm(meshDistance(measurement))}`, onSection.length && t('{points} on section fill', { points: onSection.join(' & ') })].filter(Boolean).join(' · ') : '';
-  const label = commentContext(target, measurement, partName, rulerStart, draftDrawings[0]?.drawing);
+  const names = contextParts(target, measurement, rulerStart);
+  fillPartDetails($('target-parts'), names);
+  const label = commentContext(target, measurement, partName, rulerStart, draftDrawings[0]?.drawing, Boolean(names.length));
   $('target').textContent = label;
   $('target').title = label;
   $('target').toggleAttribute('data-marked', target.kind !== 'assembly' || Boolean(measurement || rulerStart || draftDrawings.length));
@@ -782,7 +795,6 @@ async function compare(number) {
   if (!version) return;
   $('comparison').hidden = false;
   comparison ??= new Viewport($('comparison'), { onManualCamera: leaveChangedView, onCamera: view => { viewer.restore(view, true); syncViewPreset(); updateMarker(); } });
-  comparison.controls.enabled = !viewer.drawingTool();
   if (await comparison.load(version.model, true, viewer.partColors)) {
     comparedVersion = number;
     comparison.restore(viewer.view());
@@ -831,27 +843,31 @@ function renderFeedback() {
     }
     renderFeedback();
   };
-  const renderCard = comment => commentCard(comment, {
-    visible: !hiddenAnnotations.has(comment.id), onToggle: hasOverlay(comment) ? () => toggleAnnotation(comment.id) : undefined,
-    label: commentContext(comment.target, comment.measurement, partName, undefined, comment.drawing), outcome: outcomes.get(comment.id), selected: selectedComment === comment.id,
-    editor: inlineEdit?.id === comment.id ? inlineEdit : undefined, button,
-    drawingIndex: commentDrawingIndex,
-    onSelect: (index = 0) => {
-      if (editingDraft() || commentBusy) throw new Error(t('Add or clear the current comment before opening a different annotation.'));
-      hiddenAnnotations.delete(comment.id);
-      selectComment(comment.id);
-      renderFeedback();
-      commentDrawingIndex = index;
-      for (const item of $('comments').querySelectorAll('.comment-drawing-view')) {
-        item.setAttribute('aria-pressed', String(item.closest('.comment-card').dataset.commentId === comment.id && Number(item.dataset.index) === index));
-      }
-      showComment(comment, index);
-    },
-    onEdit: startInlineEdit, onDelete: deleteDraft, onCapture: () => showCapture(comment),
-    onEditInput: queueWorkspaceSave,
-    onSave: () => finishInlineEdit(comment),
-    onCancel: () => endInlineEdit(comment.id)
-  });
+  const renderCard = comment => {
+    const names = contextParts(comment.target, comment.measurement);
+    return commentCard(comment, {
+      partNames: names,
+      visible: !hiddenAnnotations.has(comment.id), onToggle: hasOverlay(comment) ? () => toggleAnnotation(comment.id) : undefined,
+      label: commentContext(comment.target, comment.measurement, partName, undefined, comment.drawing, Boolean(names.length)), outcome: outcomes.get(comment.id), selected: selectedComment === comment.id,
+      editor: inlineEdit?.id === comment.id ? inlineEdit : undefined, button,
+      drawingIndex: commentDrawingIndex,
+      onSelect: (index = 0) => {
+        if (editingDraft() || commentBusy) throw new Error(t('Add or clear the current comment before opening a different annotation.'));
+        hiddenAnnotations.delete(comment.id);
+        selectComment(comment.id);
+        renderFeedback();
+        commentDrawingIndex = index;
+        for (const item of $('comments').querySelectorAll('.comment-drawing-view')) {
+          item.setAttribute('aria-pressed', String(item.closest('.comment-card').dataset.commentId === comment.id && Number(item.dataset.index) === index));
+        }
+        showComment(comment, index);
+      },
+      onEdit: startInlineEdit, onDelete: deleteDraft, onCapture: () => showCapture(comment),
+      onEditInput: queueWorkspaceSave,
+      onSave: () => finishInlineEdit(comment),
+      onCancel: () => endInlineEdit(comment.id)
+    });
+  };
   const sentRows = batches.map(batch => sentRound(batch, {
     comments: relevant.filter(comment => comment.batch === batch.id), renderCard,
     replacement: batches.find(item => item.replaces === batch.id), previous: batches.find(item => item.id === batch.replaces),

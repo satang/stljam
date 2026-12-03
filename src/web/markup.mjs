@@ -2,24 +2,25 @@ import { t, formatNumber } from './i18n.mjs';
 export const dimensionLabel = value => `${formatNumber(value)} mm`;
 export const meshDistance = ({ a, b }) => Math.hypot(...a.map((value, index) => value - b[index]));
 
-export function commentContext(target, measurement, partName, start, drawing) {
+export function commentContext(target, measurement, partName, start, drawing, compact = false) {
   const namedPoint = (key, hit) => `${key}: ${partName(hit.partId)}${hit.surface === 'section' ? ` (${t('section fill')})` : ''}`;
   const items = [];
-  if (start) items.push(`${t('Measure')} · ${t('Select point B')} · ${namedPoint('A', start)}`);
+  if (compact && start) items.push(t('Select point B'));
+  else if (start) items.push(`${t('Measure')} · ${t('Select point B')} · ${namedPoint('A', start)}`);
   if (measurement) {
     const { endpoints } = measurement;
-    items.push([`${t('Measure')} · ${dimensionLabel(meshDistance(measurement))}`, endpoints && `${namedPoint('A', endpoints.a)} → ${namedPoint('B', endpoints.b)}`].filter(Boolean).join(' · '));
+    items.push([`${t('Measure')} · ${dimensionLabel(meshDistance(measurement))}`, !compact && endpoints && `${namedPoint('A', endpoints.a)} → ${namedPoint('B', endpoints.b)}`].filter(Boolean).join(' · '));
   }
   if (target.kind === 'group') {
     const ids = new Set(target.marks.flatMap(mark => mark.parts ? mark.parts.map(part => part.partId) : [mark.partId]));
-    items.push(`${t('{count} marks', { count: target.marks.length })} · ${[...ids].map(partName).join(', ')}`);
+    items.push([t('{count} marks', { count: target.marks.length }), !compact && [...ids].map(partName).join(', ')].filter(Boolean).join(' · '));
   } else if (target.parts) {
-    items.push(`${target.kind === 'paint' ? t('Painted surface') : t('Region')} · ${target.parts.map(({ partId }) => partName(partId)).join(', ')}`);
+    items.push([target.kind === 'paint' ? t('Painted surface') : t('Region'), !compact && target.parts.map(({partId}) => partName(partId)).join(', ')].filter(Boolean).join(' · '));
   } else if (target.kind === 'point') {
-    items.push(`${target.surface === 'section' ? t('Point on section') : t('Point')} · ${partName(target.partId)}`);
+    items.push([target.surface === 'section' ? t('Point on section') : t('Point'), !compact && partName(target.partId)].filter(Boolean).join(' · '));
   }
-  if (drawing?.length) items.push([t(drawing.some(stroke => stroke.surface?.some(Boolean)) ? 'Surface drawing' : '2D drawing'), target.kind === 'part' && partName(target.partId)].filter(Boolean).join(' · '));
-  return items.length ? items.join(' · ') : target.partId ? partName(target.partId) : t('Entire assembly');
+  if (drawing?.length) items.push([t(drawing.every(stroke => stroke.kind === 'arrow') ? '3D arrow' : drawing.some(stroke => stroke.surface?.some(Boolean)) ? 'Surface drawing' : '2D drawing'), !compact && target.kind === 'part' && partName(target.partId)].filter(Boolean).join(' · '));
+  return items.length ? items.join(' · ') : target.partId ? (compact ? t('Parts') : partName(target.partId)) : t('Entire assembly');
 }
 
 export function nextMarkHue(hues) {

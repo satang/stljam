@@ -131,8 +131,10 @@
       <div id="viewports">
         <div class="viewport" id="viewport"><span class="view-label" id="active-view-label"></span></div>
         <div class="viewport" id="comparison" hidden><select class="view-label" id="compare-version" title="Choose the version to compare" data-i18n-title="Choose the version to compare" aria-label="Compare with version" data-i18n-aria-label="Compare with version"></select></div>
+        <div class="camera-help"><div><span class="mouse-help" data-i18n="Left: ">Left: </span><output id="tool-hint" aria-live="polite"></output></div>
+          <span class="mouse-help" data-i18n="Right drag: orbit · Shift + right drag: pan · Wheel: zoom">Right drag: orbit · Shift + right drag: pan · Wheel: zoom</span></div>
       </div>
-      <div class="view-footer"><output id="tool-hint" aria-live="polite"></output><button type="button" id="drawing-restore" title="Return to the saved camera angle" data-i18n-title="Return to the saved camera angle" data-icon="fit" data-i18n="Restore drawing view" hidden>Restore drawing view</button><select id="drawing-views" title="Switch between saved drawing views" data-i18n-title="Switch between saved drawing views" aria-label="Drawing views" data-i18n-aria-label="Drawing views" hidden></select><output id="measurement"></output><output id="dimensions" title="Assembly dimensions" data-i18n-title="Assembly dimensions"></output></div>
+      <div class="view-footer"><button type="button" id="drawing-restore" title="Return to the saved camera angle" data-i18n-title="Return to the saved camera angle" data-icon="fit" data-i18n="Restore drawing view" hidden>Restore drawing view</button><select id="drawing-views" title="Switch between saved drawing views" data-i18n-title="Switch between saved drawing views" aria-label="Drawing views" data-i18n-aria-label="Drawing views" hidden></select><output id="measurement"></output><output id="dimensions" title="Assembly dimensions" data-i18n-title="Assembly dimensions"></output></div>
     </section>
     <aside class="feedback" aria-labelledby="feedback-heading">
       <header class="feedback-header">
@@ -162,6 +164,9 @@
           <label for="comment" id="comment-label" data-i18n="New comment">New comment</label>
           <div class="compose-context"><small id="drawing-count" class="secondary" aria-live="polite" hidden></small>
             <small id="target" aria-live="polite" data-i18n="Entire assembly">Entire assembly</small>
+          </div>
+          <details id="target-parts" class="context-parts" hidden></details>
+          <div class="mark-actions">
             <button type="button" id="undo-mark" class="quiet-button" title="Undo the last mark or erase" data-i18n-title="Undo the last mark or erase" hidden data-i18n="Undo last">Undo last</button>
             <button type="button" id="clear-target" class="quiet-button" data-icon="close" hidden data-i18n="Clear">Clear</button>
           </div>

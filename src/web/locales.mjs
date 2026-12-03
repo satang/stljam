@@ -2,6 +2,16 @@
 const entries = `
 Hide annotations|Ocultar marcas|Ocultar marcas|Masquer les annotations|Anmerkungen ausblenden|隐藏标注
 Show annotations|Mostrar marcas|Mostrar marcas|Afficher les annotations|Anmerkungen einblenden|显示标注
+Left: |Izquierdo: |Esquerdo: |Gauche : |Links: |左键：
+Right drag: orbit · Shift + right drag: pan · Wheel: zoom|Derecho: girar · Shift + derecho: desplazar · Rueda: zoom|Direito: girar · Shift + direito: mover · Roda: zoom|Clic droit glissé : orbiter · Maj + droit : déplacer · Molette : zoom|Rechts ziehen: drehen · Umschalt + rechts: verschieben · Mausrad: zoomen|右键拖动：旋转 · Shift + 右键：平移 · 滚轮：缩放
+Select a part|Seleccioná una pieza|Selecione uma peça|Sélectionnez une pièce|Teil auswählen|选择零件
+Drag a box over visible surfaces.|Arrastrá un rectángulo sobre las superficies.|Arraste um retângulo sobre as superfícies.|Tracez un rectangle sur les surfaces.|Rechteck über Flächen ziehen.|拖动框选表面。
+Drag to paint.|Arrastrá para pintar.|Arraste para pintar.|Glissez pour peindre.|Zum Malen ziehen.|拖动涂色。
+Drag to erase.|Arrastrá para borrar.|Arraste para apagar.|Glissez pour effacer.|Zum Löschen ziehen.|拖动擦除。
+Parts ({count})|Piezas ({count})|Peças ({count})|Pièces ({count})|Teile ({count})|零件（{count}）
+{count} views|{count} vistas|{count} vistas|{count} vues|{count} Ansichten|{count} 个视图
+1 view|1 vista|1 vista|1 vue|1 Ansicht|1 个视图
+3D arrow|Flecha 3D|Seta 3D|Flèche 3D|3D-Pfeil|三维箭头
 StlJam · 3D review|StlJam · Revisión 3D|StlJam · Revisão 3D|StlJam · Revue 3D|StlJam · 3D-Review|StlJam · 3D 审阅
 StlJam, projects|StlJam, proyectos|StlJam, projetos|StlJam, projets|StlJam, Projekte|StlJam，项目
 Version|Versión|Versão|Version|Version|版本

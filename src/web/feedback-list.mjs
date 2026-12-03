@@ -9,7 +9,16 @@ function node(tag, className, text) {
   return element;
 }
 
-export function commentCard(comment, { label, outcome, selected, editor, visible, onToggle, button, onSelect, onEdit, onDelete, onSave, onCancel, onCapture, drawingIndex, onEditInput }) {
+export function fillPartDetails(details, names) {
+  details.hidden = !names.length;
+  if (!names.length) { details.open = false; details.replaceChildren(); return; }
+  const summary = node('summary', '', t('Parts ({count})', {count: names.length}));
+  const list = node('ul');
+  list.append(...names.map(name => node('li', '', name)));
+  details.replaceChildren(summary, list);
+}
+
+export function commentCard(comment, { label, partNames, outcome, selected, editor, visible, onToggle, button, onSelect, onEdit, onDelete, onSave, onCancel, onCapture, drawingIndex, onEditInput }) {
   const item = node('li', 'comment-card');
   item.dataset.commentId = comment.id;
   item.classList.toggle('is-selected', selected);
@@ -36,6 +45,11 @@ export function commentCard(comment, { label, outcome, selected, editor, visible
   }
   jump.append(details);
   item.append(jump);
+  if (partNames.length) {
+    const parts = node('details', 'context-parts');
+    fillPartDetails(parts, partNames);
+    item.append(parts);
+  }
   if (onToggle) {
     const label = t(visible ? 'Hide annotations' : 'Show annotations');
     const eye = addIcon(button('', onToggle, visible), visible ? 'eye' : 'eyeOff');
