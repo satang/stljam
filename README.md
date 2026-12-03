@@ -52,6 +52,8 @@ Run the appropriate command from the StlJam checkout. Set `--workspace` to your 
 
 **Codex**
 
+The stdio integration starts the web viewer on the first review tool call. Closing the last agent session using that viewer shuts it down, even with a browser tab open. Saved reviews reopen at the same URLs. Run `stljam start` (or `node src/server/cli.mjs start` from this checkout) to keep the viewer running independently, including one already open in an agent session.
+
 ```sh
 codex mcp add stljam -- node "$PWD/src/server/cli.mjs" mcp --workspace "/absolute/path/to/cad-workspace"
 ```

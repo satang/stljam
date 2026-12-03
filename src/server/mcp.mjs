@@ -80,7 +80,7 @@ async function feedbackImages(batches, base, signal) {
   return content;
 }
 
-export async function handleRpc(message, base, signal, local) {
+export async function handleRpc(message, base, signal, local, ensureViewer) {
   const id = message?.id;
   const error = (code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
   const result = result => ({ jsonrpc: '2.0', id, result });
@@ -102,6 +102,7 @@ export async function handleRpc(message, base, signal, local) {
   const name = message.params?.name;
   if (!tools.some(tool => tool.name === name)) return error(-32602, 'Unknown tool');
   try {
+    if (ensureViewer) await ensureViewer();
     const output = await call(name, message.params?.arguments ?? {}, base, signal, local);
     const batches = name === 'get_feedback' ? output : name === 'wait_for_feedback' ? output.batches : undefined;
     const images = batches ? await feedbackImages(batches, base, signal) : [];

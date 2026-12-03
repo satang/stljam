@@ -42,7 +42,7 @@ async function readJson(req) {
   }
 }
 
-export function makeServer(store) {
+export function makeServer(store, lifetime) {
   const streams = new Map();
   const listeners = new Map();
   function change(project) {
@@ -109,7 +109,13 @@ export function makeServer(store) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self' 'sha256-${importMapHash}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'`);
-    if (pathname === '/api/health' && method === 'GET') return reply(res, 200, { ok: true, service: 'stljam' });
+    if (pathname === '/api/health' && method === 'GET') return reply(res, 200, { ok: true, service: 'stljam', pid: process.pid, sessionOnly: lifetime?.sessionOnly ?? false });
+    if (lifetime && method === 'POST' && ['/api/session', '/api/persist'].includes(pathname)) {
+      await readJson(req);
+      if (pathname === '/api/session') return lifetime.attach(res);
+      lifetime.persist();
+      return reply(res, 200, { ok: true });
+    }
     if (pathname === '/api/info' && method === 'GET') return reply(res, 200, { version: pkg.version, node: process.version, platform: process.platform });
     if (pathname === '/mcp' && method === 'POST') {
       const signal = disconnectSignal(res);

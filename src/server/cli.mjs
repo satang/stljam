@@ -7,12 +7,10 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { makeServer } from './api.mjs';
+import { attachViewer, viewerLifetime } from './lifetime.mjs';
 import { publish, request } from './client.mjs';
 import { handleRpc } from './mcp.mjs';
-import { Store } from './store.mjs';
 import { identifier, requireValue } from '../core/review.mjs';
-import { runDemo } from '../../scripts/demo.mjs';
 import pkg from '../../package.json' with { type: 'json' };
 
 const { positionals: [command = 'help', projectId, manifestPath], values } = parseArgs({
@@ -20,7 +18,7 @@ const { positionals: [command = 'help', projectId, manifestPath], values } = par
   options: {
     port: { type: 'string' }, data: { type: 'string' }, workspace: { type: 'string' }, title: { type: 'string' },
     base: { type: 'string' }, note: { type: 'string' }, request: { type: 'string' }, batch: { type: 'string' },
-    next: { type: 'boolean' }, version: { type: 'boolean' }
+    'session-only': { type: 'boolean' }, next: { type: 'boolean' }, version: { type: 'boolean' }
   }
 });
 const port = Number(values.port ?? process.env.STLJAM_PORT ?? 32410);
@@ -29,21 +27,29 @@ const base = `http://127.0.0.1:${port}`;
 const show = value => process.stdout.write(JSON.stringify(value, null, 2) + '\n');
 
 async function healthy() {
-  try { return (await request(base, '/api/health', undefined, { signal: AbortSignal.timeout(500) })).service === 'stljam'; }
-  catch { return false; }
+  try {
+    const info = await request(base, '/api/health', undefined, { signal: AbortSignal.timeout(500) });
+    return info.service === 'stljam' ? info : null;
+  } catch { return null; }
 }
 
-async function start() {
-  if (await healthy()) return;
+async function start({ sessionOnly = false, promote = false } = {}) {
+  const info = await healthy() || await launch(sessionOnly);
+  if (promote && info.sessionOnly) await request(base, '/api/persist', {});
+  return info;
+}
+
+async function launch(sessionOnly) {
   mkdirSync(folder, { recursive: true });
   const log = openSync(join(folder, 'server.log'), 'a');
   try {
-    spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', '--port', String(port), '--data', folder], {
+    spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', '--port', String(port), '--data', folder, ...(sessionOnly ? ['--session-only'] : [])], {
       detached: true, windowsHide: true, stdio: ['ignore', log, log], env: process.env
     }).unref();
   } finally { closeSync(log); }
   for (let attempt = 0; attempt < 40; attempt++) {
-    if (await healthy()) return;
+    const info = await healthy();
+    if (info) return info;
     await delay(100);
   }
   throw new Error(`StlJam did not start. Check ${join(folder, 'server.log')}`);
@@ -54,26 +60,46 @@ async function run() {
   requireValue(Number.isInteger(port) && port > 0 && port < 65536, 'Invalid port');
   if (values.workspace) process.env.STLJAM_WORKSPACE = resolve(values.workspace);
   if (command === 'serve') {
+    const { Store } = await import('./store.mjs');
+    const { makeServer } = await import('./api.mjs');
     const store = new Store(folder);
-    const server = makeServer(store);
+    const lifetime = viewerLifetime(values['session-only'], () => {
+      server.close();
+      server.closeAllConnections();
+    });
+    const server = makeServer(store, lifetime);
+    server.once('close', () => store.close());
     server.on('error', error => { console.error(error.message); store.close(); process.exitCode = 1; });
     server.listen(port, '127.0.0.1', () => console.log(base));
     return;
   }
   if (command === 'start') {
-    await start();
+    await start({ promote: true });
     console.log(base);
     return;
   }
   if (command === 'demo') {
+    const { runDemo } = await import('../../scripts/demo.mjs');
     await start();
     return show(await runDemo(base, folder, values.next));
   }
   if (command === 'mcp') {
-    await start();
+    const session = new AbortController();
+    let connection;
+    function disconnected() { connection = undefined; }
+    async function connectViewer() {
+      const info = await start({ sessionOnly: true });
+      session.signal.throwIfAborted();
+      if (info.sessionOnly) await attachViewer(base, session.signal, disconnected);
+      else disconnected();
+    }
+    function ensureViewer() {
+      connection ??= connectViewer().catch(error => { disconnected(); throw error; });
+      return connection;
+    }
     const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
     const pending = new Map();
-    reader.on('close', () => { for (const controller of pending.values()) controller.abort(); });
+    reader.on('close', () => { session.abort(); for (const controller of pending.values()) controller.abort(); });
     reader.on('line', async line => {
       let message;
       try { message = JSON.parse(line); }
@@ -82,7 +108,7 @@ async function run() {
       const controller = new AbortController();
       if (message.id !== undefined) pending.set(message.id, controller);
       try {
-        const result = await handleRpc(message, base, controller.signal);
+        const result = await handleRpc(message, base, controller.signal, undefined, ensureViewer);
         if (result && !controller.signal.aborted) showLine(result);
       } finally { pending.delete(message.id); }
     });
