@@ -196,7 +196,9 @@ export function annotation(input, model) {
       return { view, drawing: drawingStrokes(item.drawing, view, hasPart) };
     });
   }
-  return { text: textField(input.text, 'Comment'), target: anchor, view, measurement, drawing, drawingViews };
+  const { markHue } = input;
+  if (markHue !== undefined) requireValue(Number.isInteger(markHue) && markHue >= 0 && markHue < 360, 'Invalid annotation color');
+  return { ...(markHue !== undefined && { markHue }), text: textField(input.text, 'Comment'), target: anchor, view, measurement, drawing, drawingViews };
 }
 
 export function feedbackMarkdown(batch, baseUrl = '') {

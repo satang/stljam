@@ -1,6 +1,6 @@
 import { t, translatePage } from './i18n.mjs';
 import { Viewport } from './viewport.mjs';
-import { commentContext, dimensionLabel as mm, meshDistance } from './markup.mjs';
+import { nextMarkHue, commentContext, dimensionLabel as mm, meshDistance } from './markup.mjs';
 import { commentCard, sentRound } from './feedback-list.mjs';
 import { addIcon } from './icons.mjs';
 import { annotation, maxCommentMarks, maxDrawingStrokes, maxDrawingViews, targetMarks } from '../core/review.mjs';
@@ -32,6 +32,16 @@ function visibleRoundComments() {
 
 function hasOverlay(comment) {
   return isMark(comment.target) || Boolean(comment.measurement || comment.drawing || comment.view?.section);
+}
+
+function hasColoredMarks(comment) {
+  return targetMarks(comment.target).some(mark => mark.kind === 'point' || mark.kind === 'region');
+}
+
+let nextHueByVersion = new Map();
+function activeMarkHue() {
+  const id = inlineEdit?.id ?? selectedComment;
+  return (id && review?.comments.find(comment => comment.id === id)?.markHue) ?? nextHueByVersion.get(active) ?? 165;
 }
 
 function toggleAnnotation(id) {
@@ -292,7 +302,7 @@ function composeComment(text = $('comment').value) {
     if (!drawing) viewer.setDrawing();
     const capture = first ? captureDrawing(first) : viewer.capture();
     const detailCapture = !drawing || isMark(target) || measurement ? viewer.captureDetail(target, measurement) : undefined;
-    return { version: active, revision: amendment(), text, target, view, measurement, drawing, drawingViews, capture, detailCapture };
+    return { version: active, revision: amendment(), text, target, markHue: hasColoredMarks({ target }) ? activeMarkHue() : undefined, view, measurement, drawing, drawingViews, capture, detailCapture };
   } finally {
     if (drawing && !sameDrawingView(viewer.view(), current)) viewer.restore(current);
     updateMarker();
@@ -343,7 +353,9 @@ function updateMarker() {
     && comment.id !== selectedComment && comment.id !== inlineEdit?.id);
   const hidden = selectedComment && hiddenAnnotations.has(selectedComment);
   viewer?.setSavedComments(savedComments);
-  viewer?.setAnnotations(hidden ? undefined : target, hidden ? undefined : measurement, rulerStart);
+  const selectedMark = currentComment();
+  viewer?.setAnnotations(hidden ? undefined : selectedMark?.target ?? target,
+    hidden ? undefined : selectedMark?.measurement ?? measurement, rulerStart, activeMarkHue());
   const drawings = draftDrawings.length ? draftDrawings : drawingViews(currentComment());
   const current = viewer?.view();
   const at = drawingAt(current, drawings);
@@ -998,6 +1010,14 @@ function versionOptions() {
 
 async function loadReview() {
   review = await api(endpoint);
+  const huesByVersion = new Map();
+  for (const comment of review.comments.filter(hasColoredMarks)) {
+    const hues = huesByVersion.get(comment.version) ?? [];
+    comment.markHue ??= nextMarkHue(hues);
+    hues.push(comment.markHue);
+    huesByVersion.set(comment.version, hues);
+  }
+  nextHueByVersion = new Map([...huesByVersion].map(([version, hues]) => [version, nextMarkHue(hues)]));
   $('project-title').textContent = review.title;
   $('project-title').title = review.title;
   const latest = review.versions.at(-1).number;

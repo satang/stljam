@@ -1,3 +1,5 @@
+import { markColor } from './markup.mjs';
+import { targetMarks } from '../core/review.mjs';
 import { t, formatDate } from './i18n.mjs';
 
 function node(tag, className, text) {
@@ -12,7 +14,16 @@ export function commentCard(comment, { label, outcome, selected, editor, visible
   item.dataset.commentId = comment.id;
   item.classList.toggle('is-selected', selected);
   const details = node('span', 'comment-content');
-  details.append(node('small', 'comment-context', label), node('span', 'comment-text', comment.text));
+  const context = node('small', 'comment-context', label);
+  const marks = targetMarks(comment.target);
+  const colored = marks.find(mark => mark.kind === 'point' || mark.kind === 'region');
+  if (colored) {
+    const icon = addIcon(node('span', 'comment-mark-icon'), colored.kind);
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.color = markColor(comment.markHue);
+    context.prepend(icon);
+  }
+  details.append(context, node('span', 'comment-text', comment.text));
   const jump = button('', () => onSelect(), selected);
   jump.className = 'comment-open';
   jump.title = comment.target.kind === 'region' ? t('Show region') : t('Show comment view');

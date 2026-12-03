@@ -29,7 +29,7 @@ function detailCamera(camera, plane, points, aspect, frame) {
   return view;
 }
 
-export function captureDetail({ renderer, camera, frame, parts, caps, plane, target, measurement }) {
+export function captureDetail({ renderer, camera, frame, parts, caps, plane, target, measurement, hue }) {
   const marks = targetMarks(target).map(mark => {
     const samples = mark.parts ?? (mark.partId ? [{ partId: mark.partId, points: mark.point ? [mark.point] : [] }] : []);
     const entries = samples.flatMap(({ partId, points }) => {
@@ -135,7 +135,7 @@ export function captureDetail({ renderer, camera, frame, parts, caps, plane, tar
       const y1 = Math.max(...xy.map(([, y]) => y)) + 7;
       region = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     }
-    drawMark(ctx, { point: mark.kind === 'point' ? xy[0] : undefined, region, labelAt: mark.kind === 'paint' ? xy[0] : undefined, label: marks.length > 1 ? index + 1 : undefined });
+    drawMark(ctx, { hue, point: mark.kind === 'point' ? xy[0] : undefined, region, labelAt: mark.kind === 'paint' ? xy[0] : undefined, label: marks.length > 1 ? index + 1 : undefined });
   });
   const ruler = measurement?.b && {
     a: project(vector(measurement.a)), b: project(vector(measurement.b)),

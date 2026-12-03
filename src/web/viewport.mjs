@@ -525,7 +525,8 @@ export class Viewport {
     return { kind: 'region', outline, parts: [...byPart].map(([partId, points]) => ({ partId, points })) };
   }
 
-  setAnnotations(target, measurement, start) {
+  setAnnotations(target, measurement, start, hue) {
+    this.markHue = hue;
     const changed = target !== this.annotationTarget;
     this.annotationTarget = target;
     this.ruler = measurement ?? (start ? { a: start.world } : undefined);
@@ -580,7 +581,7 @@ export class Viewport {
       ctx.stroke();
       ctx.restore();
     }
-    for (const {target, measurement} of [...this.savedComments, {target: this.annotationTarget, measurement: this.ruler}]) {
+    for (const {target, measurement, markHue} of [...this.savedComments, {target: this.annotationTarget, measurement: this.ruler, markHue: this.markHue}]) {
       const marks = targetMarks(target);
       marks.forEach((mark, index) => {
         const pin = this.projectPin(mark);
@@ -591,7 +592,7 @@ export class Viewport {
           < (region[1][1] - region[0][1]) * (region[3][0] - region[0][0]);
         const labelPin = mark.kind === 'paint' && marks.length > 1 && mark.parts
           .map(({ partId, points }) => this.projectPin({ kind: 'point', partId, point: points[0] })).find(Boolean);
-        drawMark(ctx, { point: pin && toPixel(pin), region, regionBack, labelAt: labelPin && toPixel(labelPin), label: marks.length > 1 ? index + 1 : undefined });
+        drawMark(ctx, { hue: markHue, point: pin && toPixel(pin), region, regionBack, labelAt: labelPin && toPixel(labelPin), label: marks.length > 1 ? index + 1 : undefined });
       });
       const { a, b } = measurement ?? {};
       const ruler = a && {
@@ -600,7 +601,7 @@ export class Viewport {
       };
       drawMarkup(ctx, { ruler });
     }
-    drawMarkup(ctx, { drag: this.drag?.mode === 'region' && corners(this.drag.start, this.drag.end).map(toPixel) });
+    drawMarkup(ctx, { hue: this.markHue, drag: this.drag?.mode === 'region' && corners(this.drag.start, this.drag.end).map(toPixel) });
     const current = this.view();
     for (const {drawing: strokes, view: saved} of this.sketches) {
       if (sameDrawingView(current, saved)) drawStrokes(ctx, strokes, width, height);
@@ -649,7 +650,7 @@ export class Viewport {
 
   captureDetail(target, measurement) {
     const { renderer, camera, frame, parts, caps, plane } = this;
-    try { return captureDetail({ renderer, camera, frame, parts, caps, plane, target, measurement }); }
+    try { return captureDetail({ renderer, camera, frame, parts, caps, plane, target, measurement, hue: this.markHue }); }
     catch (error) { console.warn('Could not capture the detail view:', error); }
     finally { this.render(); }
   }

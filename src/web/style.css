@@ -262,3 +262,5 @@ dialog button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywh
 .comment-card:has(> .annotation-eye) { position:relative; }
 .comment-card:has(> .annotation-eye) > .comment-open { padding-right:2.4rem; }
 .annotation-eye { position:absolute; right:.3rem; top:.3rem; padding:.4rem; }
+
+.comment-mark-icon { display: inline-flex; margin-inline-end: .35em; vertical-align: middle; }

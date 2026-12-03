@@ -194,6 +194,7 @@ export class Store {
     const old = previous && decode(previous.payload);
     const preserveDrawing = old?.drawing && !input.capture;
     const payload = annotation(preserveDrawing ? { ...old, ...input, view: old.view, drawing: old.drawing, drawingViews: old.drawingViews } : input, decode(row.model));
+    if (old?.markHue !== undefined) payload.markHue = old.markHue;
     const capture = saveCapture(this, input.capture, previous?.capture);
     if (payload.drawing) requireValue(capture, 'A drawing requires an annotated capture');
     if (payload.drawingViews) payload.drawingViews.forEach((item, index) => {

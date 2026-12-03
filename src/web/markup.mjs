@@ -22,17 +22,32 @@ export function commentContext(target, measurement, partName, start, drawing) {
   return items.length ? items.join(' · ') : target.partId ? partName(target.partId) : t('Entire assembly');
 }
 
-export function drawMark(ctx, { point, region, regionBack, labelAt, label }) {
+export function nextMarkHue(hues) {
+  if (!hues.length) return 165;
+  const sorted = [...new Set(hues)].sort((a, b) => a - b);
+  let start = sorted[0], widest = 0;
+  for (const [i, hue] of sorted.entries()) {
+    const gap = (sorted[i + 1] ?? sorted[0] + 360) - hue;
+    if (gap > widest) { start = hue; widest = gap; }
+  }
+  return Math.round(start + widest / 2) % 360;
+}
+
+export function markColor(hue = 165, back = false) {
+  return back ? `hsl(${hue} 35% 43%)` : `hsl(${hue} 85% 69%)`;
+}
+
+export function drawMark(ctx, { point, region, regionBack, labelAt, label, hue }) {
   if (point) {
     ctx.beginPath();
     ctx.arc(...point, 7, 0, Math.PI * 2);
     ctx.lineWidth = 2;
-    ctx.fillStyle = '#9ce0cd';
+    ctx.fillStyle = markColor(hue);
     ctx.fill();
     ctx.strokeStyle = '#101a23';
     ctx.stroke();
   }
-  if (region) drawMarkup(ctx, { region, regionBack });
+  if (region) drawMarkup(ctx, { region, regionBack, hue });
   const position = labelAt ?? point ?? region?.[0];
   if (!label || !position) return;
   const [x, y] = position;
@@ -46,14 +61,13 @@ export function drawMark(ctx, { point, region, regionBack, labelAt, label }) {
   ctx.restore();
 }
 
-export function drawMarkup(ctx, { ruler, region, regionBack, drag }) {
+export function drawMarkup(ctx, { ruler, region, regionBack, drag, hue = 165 }) {
   const point = (p, radius, color) => {
     ctx.beginPath();
     ctx.arc(...p, radius, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
   };
-  const regionColor = '#7ee8cb';
   if (region || drag) {
     const corners = drag || region;
     const back = regionBack && !drag;
@@ -61,31 +75,16 @@ export function drawMarkup(ctx, { ruler, region, regionBack, drag }) {
     ctx.moveTo(...corners[0]);
     corners.slice(1).forEach(p => ctx.lineTo(...p));
     ctx.closePath();
-    if (!back) {
-      ctx.fillStyle = '#7ee8cb24';
-      ctx.fill();
-    }
+    ctx.fillStyle = back ? `hsl(${hue} 35% 43% / .4)` : `hsl(${hue} 85% 69% / .18)`;
+    ctx.fill();
     ctx.strokeStyle = '#101a23b3';
     ctx.lineWidth = 4;
     ctx.stroke();
-    ctx.strokeStyle = regionColor;
+    ctx.strokeStyle = markColor(hue, back);
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    ctx.setLineDash(back ? [2, 4] : [6, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
-    if (back) {
-      const x = (corners[0][0] + corners[2][0]) / 2;
-      const y = Math.min(...corners.map(p => p[1])) - 7;
-      ctx.save();
-      ctx.font = '600 12px system-ui';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = '#101a23';
-      ctx.lineWidth = 3;
-      ctx.strokeText(t('Reverse side of region'), x, y);
-      ctx.fillStyle = '#e6faf4';
-      ctx.fillText(t('Reverse side of region'), x, y);
-      ctx.restore();
-    }
   }
   if (!ruler) return;
   const { a, b, text } = ruler;
