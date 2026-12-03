@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10
+
+- Comment on all currently visible parts together. Each comment keeps the chosen part IDs when visibility changes and includes them in agent feedback.
+- Click the empty background in selection mode to deselect. Isolate selection, Hide all, and Show all now have independent controls.
+- Keep pinned row controls aligned when only one pinned item remains.
+
 ## 0.1.9
 
 The viewer now claims its local port before initializing the review database, including when two agent sessions start together.
