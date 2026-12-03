@@ -338,14 +338,15 @@ function drawingAt(view, drawings = draftDrawings) {
 
 function syncDrawingViews(drawings, index, changedView) {
   const picker = $('drawing-views');
-  picker.hidden = !drawings.length;
+  picker.hidden = !drawings.length && !drawingPanel;
+  picker.disabled = !drawings.length;
   if (picker.options.length !== drawings.length + 1 || picker.dataset.language !== document.documentElement.lang) {
     picker.dataset.language = document.documentElement.lang;
     const placeholder = new Option(t('Drawing views'), '-1');
     placeholder.disabled = true;
     picker.replaceChildren(placeholder, ...drawings.map((_, i) => new Option(t('Drawing view {number}', { number: i + 1 }), i)));
   }
-  picker.value = changedView ? '-1' : String(index);
+  picker.value = !drawings.length || changedView ? '-1' : String(index);
 }
 
 function updateMarker() {
@@ -448,7 +449,7 @@ function setMode(next) {
 function syncToolHint() {
   const hints = { point: 'Pick a point on the part', measure: 'Measure distance: select point A',
     region: 'Drag a box over visible surfaces.', paint: 'Drag to paint.', erase: 'Drag to erase.',
-    pencil: 'Draw a freehand line', arrow: 'Draw an arrow' };
+    pencil: viewer?.section ? 'Sketch on the section plane' : 'Sketch on a shared plane', arrow: 'Draw an arrow' };
   $('tool-hint').textContent = t(rulerStart ? 'Select point B' : hints[mode] ?? (drawingPanel ? 'Orbit' : 'Select a part'));
 
 }
@@ -469,8 +470,22 @@ function startDrawing(tool) {
   setMode(tool);
 }
 
+function pencilOrigin(direction) {
+  for (const {view, drawing} of draftDrawings) {
+    if (view.section) continue;
+    const offset = view.center.map((value, i) => value - view.position[i]);
+    if (direction.dot({x:offset[0], y:offset[1], z:offset[2]}) / Math.hypot(...offset) < 1 - 1e-8) continue;
+    const stroke = drawing.find(item => item.planar);
+    if (stroke) return stroke.worldPoints[0];
+  }
+}
+
 function canDraw() {
   if (modelLoading || commentBusy || reviewClosed()) return false;
+  if (mode === 'pencil' && !viewer.sectionFacesCamera()) {
+    status(t('Orbit to see the section face before sketching.'));
+    return false;
+  }
   const index = drawingAt(viewer.view());
   if (index < 0 && draftDrawings.length >= maxDrawingViews) {
     status(t('A comment can contain up to {count} drawing views.', { count: maxDrawingViews }));
@@ -780,6 +795,7 @@ function applySection(section, manual = true) {
   if (manual) leaveChangedView();
   viewer.setSection(section);
   comparison?.setSection(section);
+  syncToolHint();
   syncSectionControls();
   updateMarker();
 }
@@ -1151,7 +1167,7 @@ async function boot() {
     onRegion: region => markSurface(region, t('Drag a box over a visible surface')),
     onPaint: paint => markSurface(paint, t('Drag the brush over a visible surface')),
     canErase,
-    onDraw: appendDrawing, canDraw,
+    onDraw: appendDrawing, canDraw, pencilOrigin,
     onErase: marks => { if (canErase()) changeMarks(marks); },
     onCamera: view => { comparison?.restore(view, true); syncViewPreset(); updateMarker(); }
   });

@@ -194,13 +194,109 @@ async function checkArrow() {
   assert.equal(c.drawingViews.length,1);
   assert(c.drawingViews[0].drawing[0].surface.every(Boolean));
   assert.equal(c.drawingViews[0].drawing[1].surface.filter(Boolean).length,1);
-  assert(c.drawingViews[0].drawing[2].surface.filter(Boolean).length > 2);
+  assert(c.drawingViews[0].drawing[2].planar && c.drawingViews[0].drawing[2].worldPoints.length > 2);
   await page.reload();
   await page.locator('.comment-open').click();
   await drag(.5,.5,30,8,'right');
   assert(await overlayPixelCount()>50);
   await page.locator('.annotation-eye').click();
   assert.equal(await overlayPixelCount(),0);
+  await page.close();
+}
+
+async function checkPencilTriangle(id, section) {
+  const page = await browser.newPage({viewport:{width:1440,height:900}});
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(base+'/review/'+id);
+  await page.locator('#dimensions').filter({hasText:'mm'}).waitFor();
+  // Observe the displayed viewport to check mesh hits and projected ink pixels.
+  // All drawing, camera movement and saving below use the regular UI.
+  async function observeViewport() {
+    await page.evaluate(async () => {
+      const {Viewport} = await import('/src/web/viewport.mjs');
+      const render = Viewport.prototype.render;
+      Viewport.prototype.render = function() {
+        if (this.parent.id === 'viewport') window.triangleViewport = this;
+        return render.call(this);
+      };
+    });
+    await page.click('#fit');
+  }
+  await observeViewport();
+  await page.selectOption('#view','top');
+  if (section) { await page.click('#section'); await page.selectOption('#axis','Z'); }
+  await page.click('#draw');
+  const corners = await page.evaluate(() => {
+    const v=window.triangleViewport, points=[[.48,.51],[.54,.51],[.5,.07]];
+    // A cut may expose the empty cavity. Choose adjacent base points on one face.
+    for(let y=.35;y<.7;y+=.015) {
+      const a=v.pickAt([.48,y]), b=v.pickAt([.54,y]);
+      if(a && b && a.partId===b.partId) {
+        points[0][1]=points[1][1]=y;
+        if(v.pickAt(points[2])) throw Error('Triangle tip touches the model');
+        return points;
+      }
+    }
+    throw Error('No solid base under the triangle');
+  });
+  const box = await page.locator('#viewport').boundingBox();
+  async function line(from,to,button='left') {
+    const pixel = ([x,y]) => [box.x+x*box.width,box.y+y*box.height];
+    await page.mouse.move(...pixel(from));
+    await page.mouse.down({button});
+    await page.mouse.move(...pixel(to),{steps:12});
+    await page.mouse.up({button});
+  }
+  const [a,b,c]=corners;
+  for (const [from,to] of [[a,b],[b,c],[c,a]]) await line(from,to);
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('stljam:view:'+id+':1'))?.draftDrawings?.[0]?.drawing?.length===3,id);
+  const strokes = await page.evaluate(id=>JSON.parse(localStorage.getItem('stljam:view:'+id+':1')).draftDrawings[0].drawing,id);
+  assert(strokes.every(s=>s.kind==='pencil' && s.planar));
+  for (let i=0;i<3;i++) {
+    const end=strokes[i].worldPoints.at(-1), start=strokes[(i+1)%3].worldPoints[0];
+    assert(Math.hypot(...end.map((n,j)=>n-start[j])) < 1e-5,JSON.stringify({id,i,end,start,last:strokes[i].points.at(-1),first:strokes[(i+1)%3].points[0]}));
+  }
+  async function assertThreeSides() {
+    const misses=await page.evaluate(async strokes=>{
+      const {Vector3}=await import('three');
+      const v=window.triangleViewport, overlay=v.overlay, ctx=overlay.getContext('2d');
+      const pixels=ctx.getImageData(0,0,overlay.width,overlay.height).data;
+      const failed=[];
+      for(const [i,stroke] of strokes.entries()) for(const t of [.2,.5,.8]) {
+        const p = new Vector3(...stroke.worldPoints[0]).lerp(new Vector3(...stroke.worldPoints.at(-1)),t);
+        const [x,y]=v.projectWorld(p);
+        const px=Math.round(x*overlay.width),py=Math.round(y*overlay.height);
+        let visible=false;
+        for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++) {
+          const k=4*((py+dy)*overlay.width+px+dx);
+          if(pixels[k]>200 && pixels[k+3]>160) visible=true;
+        }
+        if(!visible) failed.push([i,t,x,y]);
+      }
+      return failed;
+    },strokes);
+    assert.deepEqual(misses,[],'Missing visible pencil segments');
+  }
+  await assertThreeSides();
+  if(section) {
+    const z = await page.locator('#offset').inputValue();
+    assert(strokes.every(s=>s.worldPoints.every(p=>Math.abs(p[2]-Number(z))<1e-5)));
+  }
+  await line([.50,.50],[.55,.39],'right');
+  await assertThreeSides();
+  await screenshot(page,id+'-orbited');
+  await page.fill('#comment','Agregar este refuerzo triangular');
+  await page.click('#add-comment');
+  await page.locator('.comment-card').waitFor();
+  assert.deepEqual(db.review(id).comments[0].drawing,strokes);
+  await page.reload();
+  await page.locator('.comment-open').waitFor();
+  await observeViewport();
+  await page.click('.comment-open');
+  await assertThreeSides();
+  await line([.5,.50],[.44,.37],'right');
+  await assertThreeSides();
+  await screenshot(page,id+'-reopened');
   await page.close();
 }
 
@@ -230,6 +326,11 @@ try {
       }
     }
     for(const layout of [['desktop',1500,900],['narrow',1050,768],['mobile',390,844]]) await checkLayout(id,count,versions,layout);
+  }
+  for (const section of [false,true]) {
+    const id = section ? 'triangle-section' : 'triangle-free';
+    makeScene(id,templates,3,1);
+    await checkPencilTriangle(id,section);
   }
   await checkNavigation();
   await checkArrow();

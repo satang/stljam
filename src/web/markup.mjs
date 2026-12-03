@@ -19,7 +19,7 @@ export function commentContext(target, measurement, partName, start, drawing, co
   } else if (target.kind === 'point') {
     items.push([target.surface === 'section' ? t('Point on section') : t('Point'), !compact && partName(target.partId)].filter(Boolean).join(' · '));
   }
-  if (drawing?.length) items.push([t(drawing.every(stroke => stroke.kind === 'arrow') ? '3D arrow' : drawing.some(stroke => stroke.surface?.some(Boolean)) ? 'Surface drawing' : '2D drawing'), !compact && target.kind === 'part' && partName(target.partId)].filter(Boolean).join(' · '));
+  if (drawing?.length) items.push([t(drawing.every(stroke => stroke.kind === 'arrow') ? '3D arrow' : drawing.some(stroke => stroke.planar) ? 'Planar sketch' : drawing.some(stroke => stroke.surface?.some(Boolean)) ? 'Surface drawing' : '2D drawing'), !compact && target.kind === 'part' && partName(target.partId)].filter(Boolean).join(' · '));
   return items.length ? items.join(' · ') : target.partId ? (compact ? t('Parts') : partName(target.partId)) : t('Entire assembly');
 }
 

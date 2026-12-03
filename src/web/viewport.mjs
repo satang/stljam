@@ -40,7 +40,7 @@ function cutMaterial() {
 }
 
 export class Viewport {
-  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onDraw = () => {}, canDraw = () => false, onCamera = () => {}, onManualCamera = () => {}, onResize = () => {} } = {}) {
+  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onDraw = () => {}, canDraw = () => false, pencilOrigin = () => undefined, onCamera = () => {}, onManualCamera = () => {}, onResize = () => {} } = {}) {
     this.parent = parent;
     this.onCamera = onCamera;
     this.parts = new Map();
@@ -117,7 +117,12 @@ export class Viewport {
       if (this.drawingTool()) {
         this.drag.view = this.view();
         this.drag.points = [this.inkPoint(cursor)];
-        this.drag.surface = [this.surfaceSample(cursor)];
+        if (this.dragMode === 'arrow') this.drag.surface = [this.surfaceSample(cursor)];
+        else {
+          const direction = this.camera.getWorldDirection(new THREE.Vector3());
+          const origin = this.plane ? undefined : pencilOrigin(direction) ?? this.pickAt(cursor)?.world ?? this.controls.target.toArray();
+          this.drag.plane = this.plane?.clone() ?? new THREE.Plane().setFromNormalAndCoplanarPoint(direction, new THREE.Vector3(...origin));
+        }
       } else if (this.drag.mode !== 'region') {
         this.drag.radius = (erasing ? 13 : 9) * (this.camera.top - this.camera.bottom) / (this.camera.zoom * this.parent.clientHeight);
         if (erasing) {
@@ -147,8 +152,14 @@ export class Viewport {
       this.drag = undefined;
       if (drag.points) {
         if (event.type === 'pointerup' && drag.points.length > 1 && sameDrawingView(this.view(), drag.view)) {
-          const stroke = { kind: drag.mode, points: drag.points, surface: drag.surface };
-          if (stroke.kind === 'arrow') stroke.worldPoints = this.arrowEndpoints(stroke, drag.view).map(point => point.toArray());
+          const stroke = { kind: drag.mode, points: drag.points };
+          if (stroke.kind === 'arrow') {
+            stroke.surface = drag.surface;
+            stroke.worldPoints = this.arrowEndpoints(stroke, drag.view).map(point => point.toArray());
+          } else {
+            stroke.planar = true;
+            stroke.worldPoints = this.pencilPoints(drag);
+          }
           onDraw(stroke, drag.view);
         }
         this.drawAnnotations();
@@ -427,9 +438,24 @@ export class Viewport {
     }
     if (longEnough && points.length < maxDrawingPoints) {
       points.push(next);
-      surface.push(this.surfaceSample(cursor));
+      if (surface) surface.push(this.surfaceSample(cursor));
     }
     this.drawAnnotations();
+  }
+
+  pencilPoints({points, plane}) {
+    const width = this.parent.clientWidth, height = this.parent.clientHeight;
+    const scale = Math.min(width, height);
+    return points.map(([x,y]) => {
+      this.hitTester.setFromCamera(new THREE.Vector2(2*x*scale/width, -2*y*scale/height), this.camera);
+      const {origin, direction} = this.hitTester.ray;
+      const distance = -plane.distanceToPoint(origin) / plane.normal.dot(direction);
+      return origin.clone().addScaledVector(direction, distance).toArray();
+    });
+  }
+
+  sectionFacesCamera() {
+    return !this.plane || Math.abs(this.plane.normal.dot(this.camera.getWorldDirection(new THREE.Vector3()))) > .01;
   }
 
   surfaceSample(cursor) {
@@ -638,7 +664,11 @@ export class Viewport {
         const endOn = length < 6 && Math.abs(alignment) > .995 ? (alignment < 0 ? 'toward' : 'away') : undefined;
         drawStrokes(ctx, [{ kind: 'arrow', points, endOn }], width, height);
       }
-      const strokes = drawing.filter(stroke => stroke.kind !== 'arrow');
+      for (const stroke of drawing.filter(stroke => stroke.planar)) {
+        const points = stroke.worldPoints.map(point => drawingPoint(this.projectWorld(new THREE.Vector3(...point)), width, height));
+        drawStrokes(ctx, [{kind:'pencil', points}], width, height);
+      }
+      const strokes = drawing.filter(stroke => stroke.kind !== 'arrow' && !stroke.planar);
       if (!strokes.length) continue;
       if (sameDrawingView(current, saved)) drawStrokes(ctx, strokes, width, height);
       else {

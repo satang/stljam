@@ -11,6 +11,10 @@ Drag to erase.|Arrastrá para borrar.|Arraste para apagar.|Glissez pour effacer.
 Parts ({count})|Piezas ({count})|Peças ({count})|Pièces ({count})|Teile ({count})|零件（{count}）
 {count} views|{count} vistas|{count} vistas|{count} vues|{count} Ansichten|{count} 个视图
 1 view|1 vista|1 vista|1 vue|1 Ansicht|1 个视图
+Sketch on the section plane|Dibujá en el plano de corte|Desenhe no plano de corte|Dessinez sur le plan de coupe|Auf der Schnittebene zeichnen|在剖切平面上绘制
+Sketch on a shared plane|Dibujá en el mismo plano|Desenhe no mesmo plano|Dessinez dans le même plan|In derselben Ebene zeichnen|在同一平面上绘制
+Planar sketch|Boceto en un plano|Esboço em um plano|Croquis sur un plan|Ebene Skizze|平面草图
+Orbit to see the section face before sketching.|Girá el modelo hasta ver la cara del corte para dibujar.|Gire o modelo para ver a face do corte antes de desenhar.|Pivotez pour voir la face de la coupe avant de dessiner.|Zum Zeichnen die Schnittfläche in Sicht drehen.|请先旋转至可见剖面再绘制。
 3D arrow|Flecha 3D|Seta 3D|Flèche 3D|3D-Pfeil|三维箭头
 StlJam · 3D review|StlJam · Revisión 3D|StlJam · Revisão 3D|StlJam · Revue 3D|StlJam · 3D-Review|StlJam · 3D 审阅
 StlJam, projects|StlJam, proyectos|StlJam, projetos|StlJam, projets|StlJam, Projekte|StlJam，项目

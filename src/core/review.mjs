@@ -137,6 +137,10 @@ function drawingStrokes(input, view, hasPart) {
       requireValue(point.every(value => Math.abs(value) <= 32), 'Drawing point is outside the supported frame');
       return point;
     });
+    if (stroke.planar === true) {
+      requireValue(kind === 'pencil' && Array.isArray(stroke.worldPoints) && stroke.worldPoints.length === points.length, 'Invalid planar pencil stroke');
+      return { kind, points: strokePoints, planar: true, worldPoints: Array.from(stroke.worldPoints, point => vector(point, 3, 'Sketch point')) };
+    }
     if (stroke.surface !== undefined) {
       requireValue(Array.isArray(stroke.surface) && stroke.surface.length === points.length, 'Invalid surface samples');
       const surface = Array.from(stroke.surface, hit => {
@@ -242,6 +246,8 @@ export function feedbackMarkdown(batch, baseUrl = '') {
         measurement?.endpoints && `Measurement endpoints:\n${describeEndpoint('A', measurement.endpoints.a)}\n${describeEndpoint('B', measurement.endpoints.b)}`,
         [...(drawing ?? []), ...(drawingViews ?? []).flatMap(view => view.drawing)].some(stroke => stroke.kind === 'arrow' && stroke.worldPoints)
           && '3D arrow worldPoints are ordered from tail to tip in assembly space. They express direction; length is not a load magnitude.',
+        [ ...(drawing ?? []), ...(drawingViews ?? []).flatMap(view => view.drawing) ].some(stroke => stroke.planar)
+          && 'Planar pencil strokes share a sketch plane. Their worldPoints are assembly-space sketch positions, including points in empty space.',
         drawing && 'Each annotated capture contains a 2D drawing tied to its view. Use the captures to identify the area of interest. Do not infer dimensions or CAD coordinates from the strokes.',
         capture && `${drawing ? 'Annotated capture' : 'Capture'}: ${baseUrl}/assets/${capture}`,
         ...(drawingViews ?? []).map((item, index) => `Annotated capture ${index + 2}: ${baseUrl}/assets/${item.capture}`),
