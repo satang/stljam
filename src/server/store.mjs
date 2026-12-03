@@ -184,7 +184,6 @@ export class Store {
   #writeComment(project, version, input, commentId) {
     const row = this.db.prepare('SELECT model FROM versions WHERE project = ? AND number = ?').get(project, version);
     requireValue(row, 'Version not found', 404);
-    const payload = annotation(input, decode(row.model));
     const id = commentId ?? randomUUID();
     const previous = commentId && this.db.prepare('SELECT payload, capture, batch, revision FROM comments WHERE project = ? AND version = ? AND id = ?').get(project, version, commentId);
     if (commentId) requireValue(previous, 'Comment not found', 404);
@@ -192,8 +191,16 @@ export class Store {
     const revision = input.revision ?? null;
     if (previous) requireValue(previous.revision === revision, 'This draft belongs to another review', 409);
     this.#requireOpen(project, version, revision);
+    const old = previous && decode(previous.payload);
+    const preserveDrawing = old?.drawing && !input.capture;
+    const payload = annotation(preserveDrawing ? { ...old, ...input, view: old.view, drawing: old.drawing, drawingViews: old.drawingViews } : input, decode(row.model));
     const capture = saveCapture(this, input.capture, previous?.capture);
-    const previousDetail = previous && decode(previous.payload).detailCapture;
+    if (payload.drawing) requireValue(capture, 'A drawing requires an annotated capture');
+    if (payload.drawingViews) payload.drawingViews.forEach((item, index) => {
+      item.capture = preserveDrawing ? old.drawingViews[index].capture : saveCapture(this, input.drawingViews[index].capture);
+      requireValue(item.capture, 'Each drawing view requires an annotated capture');
+    });
+    const previousDetail = old?.detailCapture;
     const detailCapture = saveCapture(this, input.detailCapture, input.capture ? null : previousDetail);
     if (detailCapture) payload.detailCapture = detailCapture;
     if (previous) this.db.prepare('UPDATE comments SET payload = ?, capture = ? WHERE id = ?').run(encode(payload), capture, id);

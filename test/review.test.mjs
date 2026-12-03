@@ -13,6 +13,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { makeServer } from '../src/server/api.mjs';
 import { publish, request } from '../src/server/client.mjs';
 import { Store } from '../src/server/store.mjs';
+import { handleRpc } from '../src/server/mcp.mjs';
 import { annotation, manifest } from '../src/core/review.mjs';
 
 async function fixture(t) {
@@ -66,6 +67,73 @@ const draft = {
   view: { position: [20, -20, 20], center: [0, 0, 0], projection: 'orthographic', zoom: 1, frame: 48, hidden: ['duplicate'], section: { axis: 'Y', offset: 0, flip: false } },
   measurement: { a: [0, 0, 0], b: [20, 0, 0] }, capture: pixel
 };
+
+test('replays a versioned 2D drawing and delivers its annotated capture via MCP', async t => {
+  const { root, base } = await fixture(t);
+  await newScene(base, root);
+  const path = '/api/projects/gearbox';
+  const drawing = [
+    { kind: 'pencil', points: [[-.3, .1], [-.2, .11], [-.1, .09]] },
+    { kind: 'arrow', points: [[.21, -.12], [.24, .03]], surface: [null, {partId: 'gearbox', point: [1, 2, 3]}] }
+  ];
+  const input = { version: 1, text: 'Move the marked hole.', view: draft.view, drawing, capture: pixel };
+  const secondView = { view: { ...draft.view, position: [0, 20, 20], hidden: [] }, drawing: drawing.slice(1), capture: pixel };
+  input.drawingViews = [secondView];
+  const saved = await request(base, `${path}/comments`, input);
+  const edit = await fetch(`${base}${path}/comments/${saved.id}`, { method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 1, text: 'Move only the marked hole.' }) });
+  assert.equal(edit.status, 200);
+  const edited = await edit.json();
+  assert.equal(edited.capture, saved.capture);
+  assert.deepEqual(edited.drawing, drawing);
+  assert.deepEqual(edited.view, input.view);
+  assert.deepEqual(edited.drawingViews, [{ ...secondView, capture: saved.capture }]);
+  await request(base, `${path}/submit`, { version: 1 });
+  const { result } = await handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'get_feedback', arguments: { projectId: 'gearbox' } } }, base);
+  const [batch] = JSON.parse(result.content[0].text);
+  assert.equal(batch.version, 1);
+  assert.equal(batch.comments[0].text, 'Move only the marked hole.');
+  assert.equal(batch.comments[0].measurement, undefined);
+  assert.match(batch.markdown, /Do not infer dimensions or CAD coordinates from the strokes/);
+  assert.match(result.content[1].text, /Annotated view \(2D drawing\)/);
+  assert.equal(result.content[2].data, pixel.split(',')[1]);
+  assert.match(result.content[3].text, /Annotated view 2/);
+  assert.equal(result.content[4].data, result.content[2].data);
+
+  const model = { parts: [] };
+  for (const invalid of [
+    { ...input, view: undefined },
+    { ...input, view: { ...input.view, projection: 'perspective' } },
+    { ...input, drawing: [{ kind: 'arrow', points: [[0, 0]] }] },
+    { ...input, drawing: [{ kind: 'pencil', points: [[0, 0], [Infinity, 0]] }] }
+  ]) assert.throws(() => annotation({ ...invalid, view: invalid.view && { ...invalid.view, hidden: [] } }, model));
+});
+
+test('edits multiview ink in place, revalidates projection and refreshes the saved capture set', async t => {
+  const { root, base } = await fixture(t);
+  await newScene(base, root);
+  const route = '/api/projects/gearbox/comments';
+  const old = { version: 1, text: 'Review', view: draft.view, capture: pixel,
+    drawing: [{ kind: 'arrow', points: [[0,0],[.1,.1]] }] };
+  const c = await request(base, route, old);
+  const first = { kind: 'pencil', points: [[0,0],[.2,.1]], worldPoints: [[1,2,3],[4,5,3]] };
+  const extra = { view: { ...draft.view, position: [10,20,20] }, drawing: [first], capture: pixel };
+  const next = { ...old, drawing: [first], drawingViews: [extra] };
+  const patch = body => fetch(base + route + '/' + c.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const invalid = await patch({ ...next, drawing: [{ ...first, worldPoints: [[1,2,3]] }] });
+  assert.equal(invalid.status, 400);
+  const updated = await patch(next);
+  assert.equal(updated.status, 200);
+  const c2 = await updated.json();
+  assert.equal(c2.id, c.id);
+  assert.deepEqual(c2.drawing[0].worldPoints, first.worldPoints);
+  assert.deepEqual(c2.drawingViews[0].drawing[0], first);
+  assert.ok(c2.drawingViews[0].capture);
+  const cleared = await patch({ ...old, drawing: undefined });
+  assert.equal(cleared.status, 200);
+  assert.equal((await cleared.json()).drawingViews, undefined);
+});
 
 test('publishes, comments, emits events, and preserves and recovers revisions', async t => {
   const { root, base } = await fixture(t);

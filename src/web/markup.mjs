@@ -2,7 +2,7 @@ import { t, formatNumber } from './i18n.mjs';
 export const dimensionLabel = value => `${formatNumber(value)} mm`;
 export const meshDistance = ({ a, b }) => Math.hypot(...a.map((value, index) => value - b[index]));
 
-export function commentContext(target, measurement, partName, start) {
+export function commentContext(target, measurement, partName, start, drawing) {
   const namedPoint = (key, hit) => `${key}: ${partName(hit.partId)}${hit.surface === 'section' ? ` (${t('section fill')})` : ''}`;
   const items = [];
   if (start) items.push(`${t('Measure')} · ${t('Select point B')} · ${namedPoint('A', start)}`);
@@ -18,6 +18,7 @@ export function commentContext(target, measurement, partName, start) {
   } else if (target.kind === 'point') {
     items.push(`${target.surface === 'section' ? t('Point on section') : t('Point')} · ${partName(target.partId)}`);
   }
+  if (drawing?.length) items.push([t(drawing.some(stroke => stroke.surface?.some(Boolean)) ? 'Surface drawing' : '2D drawing'), target.kind === 'part' && partName(target.partId)].filter(Boolean).join(' · '));
   return items.length ? items.join(' · ') : target.partId ? partName(target.partId) : t('Entire assembly');
 }
 

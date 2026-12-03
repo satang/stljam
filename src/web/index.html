@@ -97,38 +97,47 @@
       <div class="toolbar tools" aria-label="Viewer tools" data-i18n-aria-label="Viewer tools">
         <div class="tool-group" role="group" aria-label="View and section" data-i18n-aria-label="View and section">
           <label class="view-picker" data-icon="cube">
-            <select id="view" aria-label="View" data-i18n-aria-label="View">
+            <select id="view" title="Choose a standard camera angle" data-i18n-title="Choose a standard camera angle" aria-label="View" data-i18n-aria-label="View">
               <option value="iso" data-i18n="Isometric">Isometric</option><option value="top" data-i18n="Top">Top</option>
               <option value="front" data-i18n="Front">Front</option><option value="right" data-i18n="Right">Right</option>
               <option value="custom" disabled data-i18n="Custom">Custom</option>
             </select>
           </label>
-          <button id="fit" data-icon="fit" data-i18n="Fit view">Fit view</button>
-          <button id="section" data-icon="section" aria-pressed="false" data-i18n="Section">Section</button>
+          <button id="fit" title="Fit the model in the viewer" data-i18n-title="Fit the model in the viewer" data-icon="fit" data-i18n="Fit view">Fit view</button>
+          <button id="section" title="Show a cross-section of the model" data-i18n-title="Show a cross-section of the model" data-icon="section" aria-pressed="false" data-i18n="Section">Section</button>
         </div>
         <div class="tool-group" role="group" aria-label="Annotations" data-i18n-aria-label="Annotations">
           <button id="measure" data-icon="measure" aria-pressed="false" title="Measure the distance between two surface points" data-i18n-title="Measure the distance between two surface points" data-i18n="Measure">Measure</button>
-          <button id="pin" data-icon="point" aria-pressed="false" data-i18n="Point">Point</button>
-          <button id="region" data-icon="region" aria-pressed="false" data-i18n="Region">Region</button>
-          <button id="paint" data-icon="paint" aria-pressed="false" data-i18n="Paint">Paint</button>
-          <button id="erase-paint" data-icon="erase" aria-pressed="false" hidden data-i18n="Erase">Erase</button>
+          <button id="pin" title="Mark a point on a part" data-i18n-title="Mark a point on a part" data-icon="point" aria-pressed="false" data-i18n="Point">Point</button>
+          <button id="region" title="Mark a rectangular region" data-i18n-title="Mark a rectangular region" data-icon="region" aria-pressed="false" data-i18n="Region">Region</button>
+          <button id="paint" title="Paint over a surface" data-i18n-title="Paint over a surface" data-icon="paint" aria-pressed="false" data-i18n="Paint">Paint</button>
+          <button id="erase-paint" title="Erase part of a painted mark" data-i18n-title="Erase part of a painted mark" data-icon="erase" aria-pressed="false" hidden data-i18n="Erase">Erase</button>
+          <button type="button" id="draw" title="Open drawing tools" data-i18n-title="Open drawing tools" data-icon="edit" aria-expanded="false" aria-controls="draw-tools" data-i18n="Draw">Draw</button>
         </div>
       </div>
+      <div id="draw-tools" class="toolbar drawing-tools" role="group" aria-label="Drawing tools" data-i18n-aria-label="Drawing tools" hidden>
+        <button type="button" id="draw-pencil" title="Draw a freehand line" data-i18n-title="Draw a freehand line" data-icon="edit" aria-pressed="false" data-i18n="Pencil">Pencil</button>
+        <button type="button" id="draw-arrow" title="Draw an arrow" data-i18n-title="Draw an arrow" aria-pressed="false" data-icon="arrow" data-i18n="Arrow">Arrow</button>
+        <button type="button" id="draw-orbit" title="Rotate the model without drawing" data-i18n-title="Rotate the model without drawing" aria-pressed="false" data-icon="cube" data-i18n="Orbit">Orbit</button>
+        <button type="button" id="undo-drawing" title="Undo the last stroke in this view" data-i18n-title="Undo the last stroke in this view" data-icon="undo" data-i18n="Undo stroke" disabled>Undo stroke</button>
+        <button type="button" id="draw-done" title="Close drawing tools and keep the sketch" data-i18n-title="Close drawing tools and keep the sketch" data-i18n="Done">Done</button>
+      </div>
       <div id="section-controls" class="toolbar" hidden>
-        <select id="axis" aria-label="Section axis" data-i18n-aria-label="Section axis"><option>X</option><option>Y</option><option>Z</option></select>
-        <input id="offset" type="range" aria-label="Section offset" data-i18n-aria-label="Section offset">
+        <select id="axis" title="Choose the section axis" data-i18n-title="Choose the section axis" aria-label="Section axis" data-i18n-aria-label="Section axis"><option>X</option><option>Y</option><option>Z</option></select>
+        <input id="offset" title="Move the section plane" data-i18n-title="Move the section plane" type="range" aria-label="Section offset" data-i18n-aria-label="Section offset">
         <output id="offset-label"></output>
-        <label><input id="flip" type="checkbox"> <span data-i18n="Flip">Flip</span></label>
+        <label><input id="flip" title="Flip the visible side of the section" data-i18n-title="Flip the visible side of the section" type="checkbox"> <span data-i18n="Flip">Flip</span></label>
       </div>
       <div id="viewports">
         <div class="viewport" id="viewport"><span class="view-label" id="active-view-label"></span></div>
-        <div class="viewport" id="comparison" hidden><select class="view-label" id="compare-version" aria-label="Compare with version" data-i18n-aria-label="Compare with version"></select></div>
+        <div class="viewport" id="comparison" hidden><select class="view-label" id="compare-version" title="Choose the version to compare" data-i18n-title="Choose the version to compare" aria-label="Compare with version" data-i18n-aria-label="Compare with version"></select></div>
       </div>
-      <div class="view-footer"><output id="tool-hint" aria-live="polite"></output><output id="measurement"></output><output id="dimensions" title="Assembly dimensions" data-i18n-title="Assembly dimensions"></output></div>
+      <div class="view-footer"><output id="tool-hint" aria-live="polite"></output><button type="button" id="drawing-restore" title="Return to the saved camera angle" data-i18n-title="Return to the saved camera angle" data-icon="fit" data-i18n="Restore drawing view" hidden>Restore drawing view</button><select id="drawing-views" title="Switch between saved drawing views" data-i18n-title="Switch between saved drawing views" aria-label="Drawing views" data-i18n-aria-label="Drawing views" hidden></select><output id="measurement"></output><output id="dimensions" title="Assembly dimensions" data-i18n-title="Assembly dimensions"></output></div>
     </section>
     <aside class="feedback" aria-labelledby="feedback-heading">
       <header class="feedback-header">
-        <h2 id="feedback-heading" data-i18n="Comments">Comments</h2>
+        <div class="annotation-heading"><h2 id="feedback-heading" data-i18n="Comments">Comments</h2>
+          <button id="toggle-annotations" type="button" hidden></button></div>
         <p id="version-note" class="secondary" hidden></p>
         <div class="review-actions">
           <p id="review-status" class="secondary" aria-live="polite"></p>
@@ -151,7 +160,7 @@
       <section id="compose-dock" aria-labelledby="comment-label">
         <form id="comment-form">
           <label for="comment" id="comment-label" data-i18n="New comment">New comment</label>
-          <div class="compose-context">
+          <div class="compose-context"><small id="drawing-count" class="secondary" aria-live="polite" hidden></small>
             <small id="target" aria-live="polite" data-i18n="Entire assembly">Entire assembly</small>
             <button type="button" id="undo-mark" class="quiet-button" title="Undo the last mark or erase" data-i18n-title="Undo the last mark or erase" hidden data-i18n="Undo last">Undo last</button>
             <button type="button" id="clear-target" class="quiet-button" data-icon="close" hidden data-i18n="Clear">Clear</button>
@@ -175,6 +184,13 @@
       </section>
     </aside>
   </main>
+  <dialog id="saved-capture" aria-labelledby="saved-capture-heading">
+    <form method="dialog">
+      <h2 id="saved-capture-heading" data-i18n="Comment capture">Comment capture</h2>
+      <button type="submit" class="quiet-button" data-i18n="Close" autofocus>Close</button>
+    </form>
+    <img id="saved-capture-image" alt="Saved view of the model" data-i18n-alt="Saved view of the model">
+  </dialog>
   <dialog id="confirm-correction" aria-labelledby="correction-heading">
     <form method="dialog">
       <h2 id="correction-heading" data-i18n="Confirm correction">Confirm correction</h2>

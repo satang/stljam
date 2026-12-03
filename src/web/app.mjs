@@ -3,7 +3,8 @@ import { Viewport } from './viewport.mjs';
 import { commentContext, dimensionLabel as mm, meshDistance } from './markup.mjs';
 import { commentCard, sentRound } from './feedback-list.mjs';
 import { addIcon } from './icons.mjs';
-import { annotation, maxCommentMarks, targetMarks } from '../core/review.mjs';
+import { annotation, maxCommentMarks, maxDrawingStrokes, maxDrawingViews, targetMarks } from '../core/review.mjs';
+import { sameDrawingView } from './drawing.mjs';
 import { partChanges, renderPartList } from './parts.mjs';
 import { setupHelp } from './help.mjs';
 
@@ -15,6 +16,30 @@ let followLatest = true;
 let modelLoading = false;
 let target = { kind: 'assembly' };
 let measurement, rulerStart, mode, selected;
+let draftDrawings = [];
+let commentDrawingIndex = 0;
+let activeSketch = 0;
+let drawingPanel = false;
+let hiddenAnnotations = new Set();
+
+function visibleRoundComments() {
+  const replaced = new Set(review?.batches.map(batch => batch.replaces));
+  const correction = roundDraft()?.additional ? null : amendment();
+  const drafts = new Set(draftsForVersion());
+  return (review?.comments ?? []).filter(comment => comment.version === active &&
+    (comment.batch ? !replaced.has(comment.batch) && comment.batch !== correction : drafts.has(comment)));
+}
+
+function hasOverlay(comment) {
+  return isMark(comment.target) || Boolean(comment.measurement || comment.drawing || comment.view?.section);
+}
+
+function toggleAnnotation(id) {
+  if (hiddenAnnotations.has(id)) hiddenAnnotations.delete(id);
+  else hiddenAnnotations.add(id);
+  renderFeedback();
+}
+
 let selectedComment, inlineEdit;
 let commentBusy = false;
 let pendingSubmission;
@@ -99,6 +124,7 @@ function saveWorkspace() {
   localView(`${storageKey}:${active}`, {
     view: beforeChangedView ?? viewer.view(), selected, selectedComment, target, measurement,
     text: $('comment').value, revision: amendment(), comparedVersion,
+    draftDrawings, commentDrawingIndex, activeSketch, inlineEdit, hiddenAnnotations: [...hiddenAnnotations],
     expanded: [...expandedPartGroups], axis: $('axis').value
   });
 }
@@ -125,6 +151,18 @@ function restoreWorkspace(saved, model) {
       measurement: viewOnly ? undefined : saved.measurement
     }, model);
     viewer.restore(restored.view);
+    const drawings = saved.draftDrawings ?? (saved.draftDrawing ? [saved.draftDrawing] : []);
+    if (!viewOnly && !selectedComment && drawings.length) {
+      const [first, ...rest] = drawings;
+      const { drawing, view, drawingViews } = annotation({ text: 'Saved drawing', ...first, drawingViews: rest }, model);
+      draftDrawings = [{ drawing, view }, ...drawingViews];
+    }
+    if (canCompose && saved.inlineEdit && draftsForVersion().some(comment => comment.id === saved.inlineEdit.id) && typeof saved.inlineEdit.text === 'string') {
+      inlineEdit = { id: saved.inlineEdit.id, text: saved.inlineEdit.text.slice(0, 4000) };
+      drawingPanel = true;
+    }
+    if (Number.isInteger(saved.activeSketch)) activeSketch = Math.max(0, Math.min(saved.activeSketch, draftDrawings.length - 1));
+    if (selectedComment && Number.isInteger(saved.commentDrawingIndex)) commentDrawingIndex = saved.commentDrawingIndex;
     measurement = restored.measurement;
     setTarget(restored.target);
   } catch {
@@ -171,7 +209,7 @@ function option(number, suffix = '') {
 
 function isMark(target) { return ['point', 'region', 'paint', 'group'].includes(target?.kind); }
 
-function hasPendingAnnotations() { return !selectedComment && Boolean(isMark(target) || measurement || rulerStart); }
+function hasPendingAnnotations() { return !selectedComment && Boolean(isMark(target) || measurement || rulerStart || draftDrawings.length); }
 
 function editingDraft() {
   return !reviewClosed() && Boolean($('comment').value.trim() || inlineEdit || hasPendingAnnotations());
@@ -201,9 +239,10 @@ function updateComposer() {
   const correcting = draft && !draft.additional;
   const closed = reviewClosed();
   const count = draftsForVersion().length;
-  if (closed && mode) setMode(undefined);
-  for (const id of ['pin', 'region', 'paint', 'measure']) $(id).disabled = closed;
-  $('comment-form').hidden = closed;
+  if (closed && (mode || drawingPanel)) { drawingPanel = false; mode = undefined; viewer?.setDragMode(undefined); $('draw').setAttribute('aria-expanded', 'false'); $('draw-tools').hidden = true; }
+  for (const id of ['pin', 'region', 'paint', 'measure', 'draw']) $(id).disabled = closed || commentBusy;
+  $('comment-form').hidden = closed || Boolean(inlineEdit);
+  for (const id of ['draw-pencil', 'draw-arrow', 'draw-orbit', 'draw-done']) $(id).disabled = closed || commentBusy;
   $('closed-review').hidden = !closed;
   const canResume = closed && Boolean(resumableBatch());
   $('resume-review').hidden = !canResume;
@@ -238,11 +277,26 @@ function updateComposer() {
   queueWorkspaceSave();
 }
 
-function composeComment() {
-  const view = viewer.view();
-  const capture = viewer.capture();
-  const detailCapture = viewer.captureDetail(target, measurement);
-  return { version: active, revision: amendment(), text: $('comment').value, target, view, measurement, capture, detailCapture };
+function composeComment(text = $('comment').value) {
+  const current = viewer.view();
+  const [first, ...rest] = draftDrawings;
+  const { drawing, view = current } = first ?? {};
+  viewer.setSavedComments([]);
+  const captureDrawing = (sketch, maxSize) => {
+    viewer.restore(sketch.view);
+    viewer.setDrawing(sketch.drawing, sketch.view);
+    return viewer.capture(maxSize);
+  };
+  try {
+    const drawingViews = rest.length ? rest.map(sketch => ({ ...sketch, capture: captureDrawing(sketch, 850) })) : undefined;
+    if (!drawing) viewer.setDrawing();
+    const capture = first ? captureDrawing(first) : viewer.capture();
+    const detailCapture = !drawing || isMark(target) || measurement ? viewer.captureDetail(target, measurement) : undefined;
+    return { version: active, revision: amendment(), text, target, view, measurement, drawing, drawingViews, capture, detailCapture };
+  } finally {
+    if (drawing && !sameDrawingView(viewer.view(), current)) viewer.restore(current);
+    updateMarker();
+  }
 }
 
 async function writeComment(action) {
@@ -262,9 +316,48 @@ function currentVersion() {
 
 const partName = id => currentVersion()?.model.parts.find(part => part.id === id)?.label ?? id;
 
+function drawingViews(comment) { return comment?.drawing ? [comment, ...(comment.drawingViews ?? [])] : []; }
+
+function currentComment() {
+  return selectedComment && review?.comments.find(comment => comment.id === selectedComment && comment.version === active);
+}
+
+function drawingAt(view, drawings = draftDrawings) {
+  return drawings.findIndex(sketch => sameDrawingView(view, sketch.view));
+}
+
+function syncDrawingViews(drawings, index, changedView) {
+  const picker = $('drawing-views');
+  picker.hidden = !drawings.length;
+  if (picker.options.length !== drawings.length + 1 || picker.dataset.language !== document.documentElement.lang) {
+    picker.dataset.language = document.documentElement.lang;
+    const placeholder = new Option(t('Drawing views'), '-1');
+    placeholder.disabled = true;
+    picker.replaceChildren(placeholder, ...drawings.map((_, i) => new Option(t('Drawing view {number}', { number: i + 1 }), i)));
+  }
+  picker.value = changedView ? '-1' : String(index);
+}
+
 function updateMarker() {
-  viewer?.setAnnotations(target, measurement, rulerStart);
-  $('clear-target').hidden = target.kind === 'assembly' && !measurement && !rulerStart;
+  const savedComments = visibleRoundComments().filter(comment => hasOverlay(comment) && !hiddenAnnotations.has(comment.id)
+    && comment.id !== selectedComment && comment.id !== inlineEdit?.id);
+  const hidden = selectedComment && hiddenAnnotations.has(selectedComment);
+  viewer?.setSavedComments(savedComments);
+  viewer?.setAnnotations(hidden ? undefined : target, hidden ? undefined : measurement, rulerStart);
+  const drawings = draftDrawings.length ? draftDrawings : drawingViews(currentComment());
+  const current = viewer?.view();
+  const at = drawingAt(current, drawings);
+  if (at >= 0 && draftDrawings.length) activeSketch = at;
+  const index = at >= 0 ? at : selectedComment ? Math.max(0, Math.min(commentDrawingIndex, drawings.length - 1)) : activeSketch;
+  const sketch = drawings[index];
+  const changedView = Boolean(sketch && at < 0);
+  viewer?.setSketches([...savedComments.flatMap(drawingViews), ...(hidden ? [] : drawings)]);
+  $('drawing-restore').hidden = !changedView;
+  $('drawing-count').hidden = !draftDrawings.length;
+  $('drawing-count').textContent = draftDrawings.length ? t(draftDrawings.length === 1 ? '{count} drawing view saved with this comment' : '{count} drawing views saved with this comment', { count: draftDrawings.length }) : '';
+  syncDrawingViews(drawings, index, changedView);
+  $('undo-drawing').disabled = !draftDrawings[at] || Boolean(selectedComment) || commentBusy;
+  $('clear-target').hidden = target.kind === 'assembly' && !measurement && !rulerStart && !drawings.length;
   $('undo-mark').hidden = Boolean(selectedComment) || (!isMark(target) && !markHistory.length);
   $('erase-paint').disabled = mode !== 'erase' && !canErase();
   queueWorkspaceSave();
@@ -276,6 +369,7 @@ function setTarget(next) {
 }
 
 function selectComment(id) {
+  commentDrawingIndex = 0;
   selectedComment = id;
   for (const card of $('comments').querySelectorAll('.comment-card')) {
     const current = card.dataset.commentId === id;
@@ -327,14 +421,72 @@ function setMode(next) {
   $('erase-paint').setAttribute('aria-pressed', String(mode === 'erase'));
   $('erase-paint').hidden = mode !== 'paint' && mode !== 'erase';
   $('viewport').classList.toggle('picking', mode === 'point' || mode === 'measure');
-  viewer.setDragMode(['region', 'paint', 'erase'].includes(mode) ? mode : undefined);
+  const drawing = mode === 'pencil' || mode === 'arrow';
+  if (drawing) drawingPanel = true;
+  $('draw').setAttribute('aria-expanded', String(drawingPanel));
+  $('draw-tools').hidden = !drawingPanel;
+  $('draw-orbit').setAttribute('aria-pressed', String(drawingPanel && !mode));
+  $('draw-pencil').setAttribute('aria-pressed', String(mode === 'pencil'));
+  $('draw-arrow').setAttribute('aria-pressed', String(mode === 'arrow'));
+  viewer.setDragMode(['region', 'paint', 'erase', 'pencil', 'arrow'].includes(mode) ? mode : undefined);
+  if (comparison) comparison.controls.enabled = !drawing;
   syncToolHint();
   displayMeasurement();
 }
 
 function syncToolHint() {
   const hints = { point: t('Pick a point on the part'), measure: t('Measure distance: select point A'), region: t('Drag a box over visible surfaces. Isolate a part first to select only that part.'), paint: t('Drag to paint. Right-drag to erase. Esc to orbit.'), erase: t('Drag to erase. Esc to orbit.') };
-  $('tool-hint').textContent = rulerStart ? t('Select point B') : hints[mode] ?? '';
+  $('tool-hint').textContent = viewer.drawingTool()
+    ? t('Drag to draw. Right-drag or choose Orbit to turn the model.')
+    : rulerStart ? t('Select point B') : hints[mode] ?? (draftDrawings.length && draftDrawings.length < maxDrawingViews ? t(drawingPanel ? 'Orbit, then choose Pencil or Arrow to draw from this angle.' : 'Orbit and choose Draw again to add another angle.') : '');
+}
+
+function restoreDrawingView(view) {
+  restoreChangedView();
+  discardPartHistory('visibility');
+  viewer.restore(view);
+  comparison?.restore(view);
+  syncViewPreset();
+  syncSectionControls();
+  updateMarker();
+  renderParts();
+}
+
+function startDrawing(tool) {
+  if (modelLoading || commentBusy || reviewClosed()) return;
+  setMode(tool);
+}
+
+function canDraw() {
+  if (modelLoading || commentBusy || reviewClosed()) return false;
+  const index = drawingAt(viewer.view());
+  if (index < 0 && draftDrawings.length >= maxDrawingViews) {
+    status(t('A comment can contain up to {count} drawing views.', { count: maxDrawingViews }));
+    return false;
+  }
+  if ((draftDrawings[index]?.drawing.length ?? 0) >= maxDrawingStrokes) {
+    status(t('Add the comment or undo a stroke before drawing more.'));
+    return false;
+  }
+  return true;
+}
+
+function appendDrawing(stroke, view) {
+  if (selectedComment) {
+    selectComment(undefined);
+    markHistory.length = 0;
+    measurement = undefined;
+    target = selected ? { kind: 'part', partId: selected } : { kind: 'assembly' };
+  }
+  const index = drawingAt(view);
+  if (index < 0) {
+    activeSketch = draftDrawings.length;
+    draftDrawings.push({ view, drawing: [stroke] });
+  } else {
+    activeSketch = index;
+    draftDrawings[index].drawing.push(stroke);
+  }
+  displayMeasurement();
 }
 
 function onPick(hit) {
@@ -371,13 +523,14 @@ function onPick(hit) {
 }
 
 function displayMeasurement() {
+  if (!mode) syncToolHint();
   const onSection = ['a', 'b'].filter(key => measurement?.endpoints?.[key].surface === 'section').map(key => key.toUpperCase());
   $('measurement').textContent = measurement
     ? [`${t('Mesh distance')} · ${mm(meshDistance(measurement))}`, onSection.length && t('{points} on section fill', { points: onSection.join(' & ') })].filter(Boolean).join(' · ') : '';
-  const label = commentContext(target, measurement, partName, rulerStart);
+  const label = commentContext(target, measurement, partName, rulerStart, draftDrawings[0]?.drawing);
   $('target').textContent = label;
   $('target').title = label;
-  $('target').toggleAttribute('data-marked', target.kind !== 'assembly' || Boolean(measurement || rulerStart));
+  $('target').toggleAttribute('data-marked', target.kind !== 'assembly' || Boolean(measurement || rulerStart || draftDrawings.length));
   $('target').toggleAttribute('data-measurement', Boolean(measurement || rulerStart));
   updateMarker();
   updateComposer();
@@ -397,6 +550,9 @@ function markSurface(mark, hint) {
 }
 
 function clearTarget() {
+  draftDrawings = [];
+  activeSketch = 0;
+  drawingPanel = false;
   markHistory.length = 0;
   selectComment(undefined);
   selected = undefined;
@@ -599,6 +755,7 @@ async function compare(number) {
   if (!version) return;
   $('comparison').hidden = false;
   comparison ??= new Viewport($('comparison'), { onCamera: view => { viewer.restore(view, true); syncViewPreset(); updateMarker(); } });
+  comparison.controls.enabled = !viewer.drawingTool();
   if (await comparison.load(version.model, true, viewer.partColors)) {
     comparedVersion = number;
     comparison.restore(viewer.view());
@@ -634,23 +791,47 @@ function renderFeedback() {
   $('agent-status').hidden = !agentStatus;
   const editor = document.activeElement?.classList.contains('comment-edit') ? document.activeElement : undefined;
   const scroll = $('review-stream').scrollTop;
+  const annotated = visibleRoundComments().filter(hasOverlay);
+  const anyVisible = annotated.some(comment => !hiddenAnnotations.has(comment.id));
+  const toggle = $('toggle-annotations');
+  toggle.hidden = !annotated.length;
+  toggle.textContent = t(anyVisible ? 'Hide annotations' : 'Show annotations');
+  addIcon(toggle, anyVisible ? 'eye' : 'eyeOff');
+  toggle.onclick = () => {
+    for (const comment of annotated) {
+      if (anyVisible) hiddenAnnotations.add(comment.id);
+      else hiddenAnnotations.delete(comment.id);
+    }
+    renderFeedback();
+  };
   const renderCard = comment => commentCard(comment, {
-    label: commentContext(comment.target, comment.measurement, partName), outcome: outcomes.get(comment.id), selected: selectedComment === comment.id,
+    visible: !hiddenAnnotations.has(comment.id), onToggle: hasOverlay(comment) ? () => toggleAnnotation(comment.id) : undefined,
+    label: commentContext(comment.target, comment.measurement, partName, undefined, comment.drawing), outcome: outcomes.get(comment.id), selected: selectedComment === comment.id,
     editor: inlineEdit?.id === comment.id ? inlineEdit : undefined, button,
-    onSelect: () => {
+    drawingIndex: commentDrawingIndex,
+    onSelect: (index = 0) => {
       if (editingDraft() || commentBusy) throw new Error(t('Add or clear the current comment before opening a different annotation.'));
+      hiddenAnnotations.delete(comment.id);
       selectComment(comment.id);
-      showComment(comment);
+      renderFeedback();
+      commentDrawingIndex = index;
+      for (const item of $('comments').querySelectorAll('.comment-drawing-view')) {
+        item.setAttribute('aria-pressed', String(item.closest('.comment-card').dataset.commentId === comment.id && Number(item.dataset.index) === index));
+      }
+      showComment(comment, index);
     },
-    onEdit: startInlineEdit, onDelete: deleteDraft,
+    onEdit: startInlineEdit, onDelete: deleteDraft, onCapture: () => showCapture(comment),
+    onEditInput: queueWorkspaceSave,
     onSave: () => finishInlineEdit(comment),
     onCancel: () => endInlineEdit(comment.id)
   });
-  const rows = closed ? batches.map(batch => sentRound(batch, {
+  const sentRows = batches.map(batch => sentRound(batch, {
     comments: relevant.filter(comment => comment.batch === batch.id), renderCard,
     replacement: batches.find(item => item.replaces === batch.id), previous: batches.find(item => item.id === batch.replaces),
     button, onCopy: copyRound
-  })) : drafts.map(renderCard);
+  }));
+  const rows = closed ? sentRows : [...drafts.map(renderCard), ...sentRows];
+  updateMarker();
   $('comments').replaceChildren(...rows);
   $('empty-comments').hidden = rows.length > 0;
   $('empty-comments').textContent = amendment() ? t('This review has no comments.') : t('Add a comment to start the review.');
@@ -667,13 +848,24 @@ function draftElement(id, control) { return $('comments').querySelector(`[data-c
 
 function startInlineEdit(comment) {
   if (inlineEdit || commentBusy) throw new Error(t('Finish editing the current comment.'));
+  if (editingDraft()) throw new Error(t('Add or clear the current comment before opening a different annotation.'));
+  selectComment(comment.id);
+  showComment(comment);
+  selectComment(undefined);
   inlineEdit = { id: comment.id, text: comment.text };
+  draftDrawings = drawingViews(comment).map(({ drawing, view }) => structuredClone({ drawing, view }));
+  activeSketch = 0;
+  drawingPanel = Boolean(draftDrawings.length);
+  setMode(undefined);
   renderFeedback();
   draftElement(comment.id, 'textarea')?.focus();
 }
 
 function endInlineEdit(id) {
   inlineEdit = undefined;
+  resetForm();
+  const original = review.comments.find(comment => comment.id === id);
+  if (original) { selectComment(id); showComment(original); }
   renderFeedback();
   draftElement(id, '.comment-open')?.focus({ preventScroll: true });
 }
@@ -681,10 +873,14 @@ function endInlineEdit(id) {
 async function finishInlineEdit(comment) {
   if (inlineEdit?.id !== comment.id || !inlineEdit.text.trim()) return;
   await writeComment(async () => {
-    const { target, view, measurement, revision } = comment;
-    await api(`${endpoint}/comments/${comment.id}`, { version: active, text: inlineEdit.text, target, view, measurement, revision }, 'PATCH');
+    if (rulerStart) throw new Error(t('Select point B or press Esc to cancel the measurement.'));
+    await api(`${endpoint}/comments/${comment.id}`, composeComment(inlineEdit.text), 'PATCH');
     inlineEdit = undefined;
+    resetForm();
+    selectedComment = comment.id;
     await loadReview();
+    const saved = currentComment();
+    if (saved) showComment(saved);
     draftElement(comment.id, '.comment-open')?.focus({ preventScroll: true });
   });
 }
@@ -727,12 +923,20 @@ async function copyRound(batch) {
   status(t('Review copied'));
 }
 
-function showComment(comment) {
+function showCapture(comment) {
+  const capture = drawingViews(comment)[commentDrawingIndex]?.capture ?? comment.capture;
+  if (!capture) return;
+  const image = $('saved-capture-image');
+  image.src = `/assets/${capture}`;
+  $('saved-capture').showModal();
+}
+
+function showComment(comment, index = 0) {
   restoreChangedView();
   discardPartHistory('visibility');
   markHistory.length = 0;
   setMode(undefined);
-  viewer.restore(comment.view);
+  viewer.restore(drawingViews(comment)[index]?.view ?? comment.view);
   comparison?.restore(viewer.view());
   syncViewPreset();
   selected = comment.target.partId;
@@ -757,8 +961,11 @@ async function openVersion(number) {
       partRedo = [];
     }
     active = number;
+    hiddenAnnotations = new Set(Array.isArray(saved?.hiddenAnnotations) ? saved.hiddenAnnotations : []);
     pinnedParts = readPinnedParts() ?? pinnedParts;
     inlineEdit = selectedComment = undefined;
+    activeSketch = 0;
+    drawingPanel = false;
     resetForm();
     restoreWorkspace(saved, item.model);
     syncViewPreset();
@@ -797,7 +1004,7 @@ async function loadReview() {
   if (!active) {
     const last = localView(storageKey);
     const draft = last && localView(`${storageKey}:${last.active}`);
-    const keepDraft = review.amendments?.some(item => item.version === last?.active) || (draft && (draft.text || (!draft.selectedComment && (isMark(draft.target) || draft.measurement))));
+    const keepDraft = review.amendments?.some(item => item.version === last?.active) || (draft && (draft.text || draft.inlineEdit || (!draft.selectedComment && (isMark(draft.target) || draft.measurement || draft.draftDrawing || draft.draftDrawings?.length))));
     const number = (last?.followLatest === false || keepDraft) && review.versions.some(version => version.number === last.active) ? last.active : latest;
     followLatest = last?.followLatest !== false || number === latest;
     await openVersion(number);
@@ -893,6 +1100,7 @@ async function boot() {
     onRegion: region => markSurface(region, t('Drag a box over a visible surface')),
     onPaint: paint => markSurface(paint, t('Drag the brush over a visible surface')),
     canErase,
+    onDraw: appendDrawing, canDraw,
     onErase: marks => { if (canErase()) changeMarks(marks); },
     onCamera: view => { comparison?.restore(view, true); syncViewPreset(); updateMarker(); }
   });
@@ -931,9 +1139,53 @@ async function boot() {
   $('pin').addEventListener('click', () => setMode(mode === 'point' ? undefined : 'point'));
   $('region').addEventListener('click', () => setMode(mode === 'region' ? undefined : 'region'));
   $('paint').addEventListener('click', () => setMode(mode === 'paint' ? undefined : 'paint'));
+  $('draw').addEventListener('click', () => {
+    if (drawingPanel) {
+      drawingPanel = false;
+      setMode(undefined);
+    } else {
+      startDrawing('pencil');
+      if (viewer.drawingTool()) $('draw-pencil').focus({ preventScroll: true });
+    }
+  });
+  $('draw-pencil').addEventListener('click', () => startDrawing('pencil'));
+  $('draw-arrow').addEventListener('click', () => startDrawing('arrow'));
+  $('draw-orbit').addEventListener('click', () => setMode(undefined));
+  $('draw-done').addEventListener('click', () => { drawingPanel = false; setMode(undefined); $('draw').focus({ preventScroll: true }); });
+  $('undo-drawing').addEventListener('click', () => {
+    if (commentBusy || reviewClosed() || selectedComment) return;
+    const index = drawingAt(viewer.view());
+    if (index < 0) return;
+    const strokes = draftDrawings[index].drawing;
+    strokes.pop();
+    if (!strokes.length) {
+      draftDrawings.splice(index, 1);
+      activeSketch = Math.max(0, Math.min(index, draftDrawings.length - 1));
+    }
+    displayMeasurement();
+    if (!strokes.length) $(viewer.drawingTool() ? `draw-${mode}` : 'draw-orbit').focus({ preventScroll: true });
+  });
+  $('drawing-restore').addEventListener('click', () => {
+    const sketch = draftDrawings.length ? draftDrawings[activeSketch] : drawingViews(currentComment())[commentDrawingIndex];
+    if (sketch) restoreDrawingView(sketch.view);
+  });
+  $('drawing-views').addEventListener('change', event => {
+    const index = Number(event.target.value);
+    const sketch = (draftDrawings.length ? draftDrawings : drawingViews(currentComment()))[index];
+    if (!sketch) return;
+    if (selectedComment) commentDrawingIndex = index;
+    else activeSketch = index;
+    setMode(undefined);
+    restoreDrawingView(sketch.view);
+  });
   $('erase-paint').addEventListener('click', () => setMode(mode === 'erase' ? 'paint' : 'erase'));
   window.addEventListener('pagehide', saveWorkspace);
-  window.addEventListener('keydown', event => { if (event.key === 'Escape' && mode && !document.querySelector('dialog[open]')) setMode(undefined); });
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !mode || document.querySelector('dialog[open]')) return;
+    const returnFocus = $('draw-tools').contains(document.activeElement);
+    setMode(undefined);
+    if (returnFocus) $(drawingPanel ? 'draw-orbit' : 'draw').focus({ preventScroll: true });
+  });
   $('measure').addEventListener('click', () => setMode(mode === 'measure' ? undefined : 'measure'));
   $('clear-target').addEventListener('click', clearTarget);
   $('undo-mark').addEventListener('click', () => {
@@ -973,6 +1225,7 @@ async function boot() {
       resetForm();
       selectedComment = saved.id;
       await loadReview();
+      updateMarker();
       draftElement(saved.id, '.comment-open')?.closest('.comment-card').scrollIntoView({ block: 'nearest', container: 'nearest' });
       $('comment').focus({ preventScroll: true });
     });

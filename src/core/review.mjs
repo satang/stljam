@@ -101,25 +101,17 @@ function annotationTarget(target, hasPart) {
   return anchor;
 }
 
-export function annotation(input, model) {
-  const target = input.target ?? { kind: 'assembly' };
-  const hasPart = id => model.parts.some(part => part.id === id);
-  let anchor;
-  if (target.kind === 'group') {
-    requireValue(Array.isArray(target.marks) && target.marks.length >= 2 && target.marks.length <= maxCommentMarks, 'Invalid number of marks');
-    anchor = { kind: 'group', marks: target.marks.map(mark => {
-      requireValue(['point', 'region', 'paint'].includes(mark?.kind), 'Only points, regions and paint strokes can be grouped');
-      return annotationTarget(mark, hasPart);
-    }) };
-  } else {
-    anchor = annotationTarget(target, hasPart);
-  }
+export const maxDrawingStrokes = 32;
+export const maxDrawingPoints = 512;
+export const maxDrawingViews = 4;
+
+function cameraView(input, hasPart) {
   let view;
   if (input.view) {
     const { position, center, projection, zoom, hidden, section } = input.view;
     requireValue(projection === 'orthographic' || projection === 'perspective', 'Invalid projection');
     requireValue(Number.isFinite(zoom) && zoom > 0, 'Invalid zoom');
-    requireValue(Array.isArray(hidden) && hidden.every(id => model.parts.some(part => part.id === id)), 'Invalid hidden parts');
+    requireValue(Array.isArray(hidden) && hidden.every(hasPart), 'Invalid hidden parts');
     view = { position: vector(position, 3, 'Camera'), center: vector(center, 3, 'Orbit target'), projection, zoom, hidden };
     if (input.view.frame !== undefined) {
       requireValue(Number.isFinite(input.view.frame) && input.view.frame > 0, 'Invalid camera scale');
@@ -130,6 +122,52 @@ export function annotation(input, model) {
       view.section = { axis: section.axis, offset: section.offset, flip: section.flip };
     }
   }
+  return view;
+}
+
+function drawingStrokes(input, view, hasPart) {
+  requireValue(view?.projection === 'orthographic' && view.frame, 'A drawing requires a saved orthographic view');
+  requireValue(Array.isArray(input) && input.length > 0 && input.length <= maxDrawingStrokes, 'Invalid drawing');
+  return Array.from(input, stroke => {
+    requireValue(stroke && ['pencil', 'arrow'].includes(stroke.kind), 'Invalid drawing tool');
+    const { kind, points } = stroke;
+    requireValue(Array.isArray(points) && (kind === 'arrow' ? points.length === 2 : points.length >= 2 && points.length <= maxDrawingPoints), 'Invalid stroke length');
+    const strokePoints = Array.from(points, point => {
+      vector(point, 2, 'Drawing point');
+      requireValue(point.every(value => Math.abs(value) <= 32), 'Drawing point is outside the supported frame');
+      return point;
+    });
+    if (stroke.surface !== undefined) {
+      requireValue(Array.isArray(stroke.surface) && stroke.surface.length === points.length, 'Invalid surface samples');
+      const surface = Array.from(stroke.surface, hit => {
+        if (hit === null) return null;
+        requireValue(hit && hasPart(hit.partId), 'Unknown drawing part');
+        return { partId: hit.partId, point: vector(hit.point, 3, 'Surface point') };
+      });
+      return { kind, points: strokePoints, surface };
+    }
+    const { worldPoints } = stroke;
+    if (worldPoints === undefined) return { kind, points: strokePoints };
+    requireValue(Array.isArray(worldPoints) && worldPoints.length === strokePoints.length, 'Invalid projected drawing');
+    return { kind, points: strokePoints, worldPoints: Array.from(worldPoints, point => vector(point, 3, 'Projected drawing point')) };
+  });
+}
+
+export function annotation(input, model) {
+  const target = input.target ?? { kind: 'assembly' };
+  const partIds = new Set(model.parts.map(part => part.id));
+  const hasPart = id => partIds.has(id);
+  let anchor;
+  if (target.kind === 'group') {
+    requireValue(Array.isArray(target.marks) && target.marks.length >= 2 && target.marks.length <= maxCommentMarks, 'Invalid number of marks');
+    anchor = { kind: 'group', marks: target.marks.map(mark => {
+      requireValue(['point', 'region', 'paint'].includes(mark?.kind), 'Only points, regions and paint strokes can be grouped');
+      return annotationTarget(mark, hasPart);
+    }) };
+  } else {
+    anchor = annotationTarget(target, hasPart);
+  }
+  const view = cameraView(input, hasPart);
   let measurement;
   if (input.measurement) {
     const { a, b, endpoints } = input.measurement;
@@ -148,7 +186,17 @@ export function annotation(input, model) {
       measurement.endpoints = { a: endpoint(endpoints?.a, 'A'), b: endpoint(endpoints?.b, 'B') };
     }
   }
-  return { text: textField(input.text, 'Comment'), target: anchor, view, measurement };
+  const drawing = input.drawing === undefined ? undefined : drawingStrokes(input.drawing, view, hasPart);
+  let drawingViews;
+  if (input.drawingViews !== undefined) {
+    requireValue(drawing && Array.isArray(input.drawingViews) && input.drawingViews.length < maxDrawingViews, 'Invalid number of drawing views');
+    drawingViews = Array.from(input.drawingViews, item => {
+      requireValue(item && typeof item === 'object', 'Invalid drawing view');
+      const view = cameraView(item, hasPart);
+      return { view, drawing: drawingStrokes(item.drawing, view, hasPart) };
+    });
+  }
+  return { text: textField(input.text, 'Comment'), target: anchor, view, measurement, drawing, drawingViews };
 }
 
 export function feedbackMarkdown(batch, baseUrl = '') {
@@ -157,7 +205,7 @@ export function feedbackMarkdown(batch, baseUrl = '') {
     ...(batch.replaces ? [`This submission replaces review ${batch.replaces}.`, ...(batch.comments.length ? ['This list contains the complete revised feedback.'] : ['The user withdrew every comment from that submission.'])] : []),
     'Part-local coordinates are in millimeters, with Z up in the assembly frame. Dimensions are measured on the mesh.',
     ...batch.comments.map(comment => {
-      const { target, measurement, capture, detailCapture, source, sources } = comment;
+      const { target, measurement, drawing, drawingViews, capture, detailCapture, source, sources } = comment;
       const coords = point => `[${point.map(value => Number(value.toFixed(3))).join(', ')}] mm`;
       const regionLine = ({ partId, points }) => {
         const extent = fn => coords([0, 1, 2].map(i => fn(...points.map(point => point[i]))));
@@ -186,7 +234,9 @@ export function feedbackMarkdown(batch, baseUrl = '') {
         source && `Source: ${source}`,
         measurement && `Distance: ${measurement.mm.toFixed(3)} mm from A ${coords(measurement.a)} to B ${coords(measurement.b)} in assembly coordinates`,
         measurement?.endpoints && `Measurement endpoints:\n${describeEndpoint('A', measurement.endpoints.a)}\n${describeEndpoint('B', measurement.endpoints.b)}`,
-        capture && `Capture: ${baseUrl}/assets/${capture}`,
+        drawing && 'Each annotated capture contains a 2D drawing tied to its view. Use the captures to identify the area of interest. Do not infer dimensions or CAD coordinates from the strokes.',
+        capture && `${drawing ? 'Annotated capture' : 'Capture'}: ${baseUrl}/assets/${capture}`,
+        ...(drawingViews ?? []).map((item, index) => `Annotated capture ${index + 2}: ${baseUrl}/assets/${item.capture}`),
         detailCapture && `Detail capture: ${baseUrl}/assets/${detailCapture}`
       ].filter(Boolean).join('\n');
     })

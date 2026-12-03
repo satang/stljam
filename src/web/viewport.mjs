@@ -5,8 +5,10 @@ import { disposePart, loadPart } from './model.mjs';
 import { dimensionLabel, drawMark, drawMarkup } from './markup.mjs';
 import { sectionTriangles } from './section.mjs';
 import { captureDetail } from './detail.mjs';
-import { maxPaintSamples, targetMarks } from '../core/review.mjs';
+import { maxDrawingPoints, maxPaintSamples, targetMarks } from '../core/review.mjs';
+import { drawingPoint, drawStrokes, sameDrawingView } from './drawing.mjs';
 import { disposePaintLayer, erasePaint, paintLayer, updatePaintLayer } from './paint.mjs';
+import { surfaceInk } from './surface-ink.mjs';
 import { assignPartColors } from './part-colors.mjs';
 
 const axes = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
@@ -38,10 +40,13 @@ function cutMaterial() {
 }
 
 export class Viewport {
-  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onCamera = () => {}, onResize = () => {} } = {}) {
+  constructor(parent, { onPick = () => {}, onRegion = () => {}, onPaint = () => {}, onErase = () => {}, canErase = () => false, onDraw = () => {}, canDraw = () => false, onCamera = () => {}, onResize = () => {} } = {}) {
     this.parent = parent;
     this.onCamera = onCamera;
     this.parts = new Map();
+    this.inkLayers = new Map();
+    this.savedComments = [];
+    this.sketches = [];
     this.partColors = new Map();
     this.bounds = new THREE.Box3();
     this.scene = new THREE.Scene();
@@ -70,32 +75,44 @@ export class Viewport {
       if (!this.restoring) this.onCamera(this.view());
     });
     this.resize = new ResizeObserver(() => {
-      this.render();
-      onResize();
+      if (this.resizeFrame !== undefined) return;
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = undefined;
+        this.render();
+        onResize();
+      });
     });
     this.resize.observe(parent);
     this.hitTester = new THREE.Raycaster();
     const canvas = this.renderer.domElement;
+    canvas.addEventListener('touchstart', event => {
+      if (this.drawingTool()) event.preventDefault();
+    }, { passive: false });
     canvas.addEventListener('contextmenu', event => {
-      if (this.dragMode === 'paint' || this.dragMode === 'erase') event.preventDefault();
+      if (this.dragMode === 'paint' || this.dragMode === 'erase' || this.drawingTool()) event.preventDefault();
     });
     let start;
     canvas.addEventListener('pointerdown', event => {
-      start = event.button === 0 ? [event.clientX, event.clientY] : undefined;
+      start = event.button === 0 && !this.drawingTool() ? [event.clientX, event.clientY] : undefined;
     });
     canvas.addEventListener('pointerup', event => {
-      if (start && Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 4) onPick(this.pick(event));
+      if (start && !this.drawingTool() && Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 4) onPick(this.pick(event));
       start = undefined;
     });
     canvas.addEventListener('pointerdown', event => {
       if (!this.dragMode || this.drag || (event.button !== 0 && (event.button !== 2 || this.dragMode !== 'paint'))) return;
       event.stopImmediatePropagation();
+      if (this.drawingTool() && !canDraw()) return;
       const erasing = event.button === 2 || this.dragMode === 'erase';
       if (erasing && !canErase()) return;
       canvas.setPointerCapture(event.pointerId);
       const cursor = this.cursor(event);
       this.drag = { pointerId: event.pointerId, start: cursor, end: cursor, mode: erasing ? 'erase' : this.dragMode, count: 0 };
-      if (this.drag.mode !== 'region') {
+      if (this.drawingTool()) {
+        this.drag.view = this.view();
+        this.drag.points = [this.inkPoint(cursor)];
+        this.drag.surface = [this.surfaceSample(cursor)];
+      } else if (this.drag.mode !== 'region') {
         this.drag.radius = (erasing ? 13 : 9) * (this.camera.top - this.camera.bottom) / (this.camera.zoom * this.parent.clientHeight);
         if (erasing) {
           this.drag.marks = targetMarks(this.annotationTarget);
@@ -109,7 +126,8 @@ export class Viewport {
       if (this.drag?.pointerId !== event.pointerId) return;
       event.stopImmediatePropagation();
       const cursor = this.cursor(event);
-      if (this.drag.mode !== 'region') this.extendBrush(cursor);
+      if (this.drag.points) this.extendDrawing(cursor);
+      else if (this.drag.mode !== 'region') this.extendBrush(cursor);
       else {
         this.drag.end = cursor;
         this.drawAnnotations();
@@ -119,8 +137,14 @@ export class Viewport {
       if (this.drag?.pointerId !== event.pointerId) return;
       event.stopImmediatePropagation();
       const drag = this.drag;
+      if (drag.points && event.type === 'pointerup') this.extendDrawing(this.cursor(event));
       this.drag = undefined;
-      if (drag.mode !== 'region') {
+      if (drag.points) {
+        if (event.type === 'pointerup' && drag.points.length > 1 && sameDrawingView(this.view(), drag.view)) {
+          onDraw({ kind: drag.mode, points: drag.points, surface: drag.surface }, drag.view);
+        }
+        this.drawAnnotations();
+      } else if (drag.mode !== 'region') {
         disposePaintLayer(this.paintPreview);
         this.paintPreview = undefined;
         if (this.paintMarks) this.paintMarks.visible = true;
@@ -227,8 +251,16 @@ export class Viewport {
     const horizontal = vertical * ratio;
     Object.assign(this.camera, { left: -horizontal, right: horizontal, top: vertical, bottom: -vertical });
     this.camera.updateProjectionMatrix();
-    for (const layer of [this.paintMarks, this.paintPreview]) {
+    for (const layer of [this.paintMarks, this.paintPreview, this.savedPaint]) {
       if (layer) updatePaintLayer(layer, this.camera, height, this.plane ?? null, id => this.parts.get(id)?.visible);
+    }
+    for (const layer of this.inkLayers.values()) for (const mesh of layer.children) {
+      mesh.visible = Boolean(this.parts.get(mesh.userData.partId)?.visible);
+      mesh.userData.size.value.set(width, height);
+      if ((mesh.material.clippingPlanes?.[0] ?? null) !== (this.plane ?? null)) {
+        mesh.material.clippingPlanes = this.plane ? [this.plane] : [];
+        mesh.material.needsUpdate = true;
+      }
     }
     this.renderer.render(this.scene, this.camera);
     this.drawAnnotations();
@@ -358,11 +390,74 @@ export class Viewport {
 
   setDragMode(mode) {
     this.dragMode = mode;
+    this.controls.enabled = true;
+    this.controls.mouseButtons.RIGHT = this.drawingTool() ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     this.parent.classList.toggle('drawing-region', Boolean(mode));
+    const pointer = this.drag?.pointerId;
+    const canvas = this.renderer.domElement;
     this.drag = undefined;
+    if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
     disposePaintLayer(this.paintPreview);
     this.paintPreview = undefined;
     if (this.paintMarks) this.paintMarks.visible = true;
+    this.render();
+  }
+
+  drawingTool() { return this.dragMode === 'pencil' || this.dragMode === 'arrow'; }
+
+  inkPoint(cursor) { return drawingPoint(cursor, this.parent.clientWidth, this.parent.clientHeight); }
+
+  extendDrawing(cursor) {
+    const { points, surface, mode } = this.drag;
+    const next = this.inkPoint(cursor.map(value => THREE.MathUtils.clamp(value, 0, 1)));
+    const start = mode === 'arrow' ? points[0] : points.at(-1);
+    const minimum = (mode === 'arrow' ? 5 : 1.5) / Math.min(this.parent.clientWidth, this.parent.clientHeight);
+    const longEnough = Math.hypot(next[0] - start[0], next[1] - start[1]) >= minimum;
+    if (mode === 'arrow') {
+      points.length = 1;
+      surface.length = 1;
+    }
+    if (longEnough && points.length < maxDrawingPoints) {
+      points.push(next);
+      surface.push(this.surfaceSample(cursor));
+    }
+    this.drawAnnotations();
+  }
+
+  surfaceSample(cursor) {
+    const hit = this.pickAt(cursor);
+    return hit ? { partId: hit.partId, point: hit.point } : null;
+  }
+
+  setDrawing(drawing, view) {
+    this.setSketches(drawing ? [{ drawing, view }] : []);
+  }
+
+  setSketches(sketches) {
+    this.sketches = sketches;
+    const strokes = new Set(sketches.flatMap(sketch => sketch.drawing).filter(stroke => stroke.surface));
+    let changed = false;
+    for (const [stroke, layer] of this.inkLayers) if (!strokes.has(stroke)) {
+      disposePaintLayer(layer);
+      this.inkLayers.delete(stroke);
+      changed = true;
+    }
+    for (const stroke of strokes) if (!this.inkLayers.has(stroke)) {
+      const layer = surfaceInk(stroke, this.parts);
+      this.scene.add(layer);
+      this.inkLayers.set(stroke, layer);
+      changed = true;
+    }
+    if (changed) this.render();
+    else this.drawAnnotations();
+  }
+
+  setSavedComments(comments) {
+    if (this.savedComments.length === comments.length && comments.every((item,i) => item === this.savedComments[i])) return;
+    this.savedComments = comments;
+    disposePaintLayer(this.savedPaint);
+    this.savedPaint = paintLayer(comments.flatMap(comment => targetMarks(comment.target)), this.parts);
+    this.scene.add(this.savedPaint);
     this.render();
   }
 
@@ -456,27 +551,85 @@ export class Viewport {
     ctx.clearRect(0, 0, width, height);
     const toPixel = ([x, y]) => [x * width, y * height];
     const project = world => toPixel(this.projectWorld(world));
-    const marks = targetMarks(this.annotationTarget);
-    marks.forEach((mark, index) => {
-      const pin = this.projectPin(mark);
-      const region = mark.kind === 'region' && mark.parts.some(({ partId }) => this.parts.get(partId)?.visible)
-        ? mark.outline.map(point => project(new THREE.Vector3(...point)))
-        : undefined;
-      const regionBack = region && (region[1][0] - region[0][0]) * (region[3][1] - region[0][1])
-        < (region[1][1] - region[0][1]) * (region[3][0] - region[0][0]);
-      const labelPin = mark.kind === 'paint' && marks.length > 1 && mark.parts
-        .map(({ partId, points }) => this.projectPin({ kind: 'point', partId, point: points[0] })).find(Boolean);
-      drawMark(ctx, { point: pin && toPixel(pin), region, regionBack, labelAt: labelPin && toPixel(labelPin), label: marks.length > 1 ? index + 1 : undefined });
-    });
-    const { a, b } = this.ruler ?? {};
-    const ruler = a && {
-      a: project(new THREE.Vector3(...a)), b: b && project(new THREE.Vector3(...b)),
-      text: b && dimensionLabel(Math.hypot(...a.map((value, i) => value - b[i])))
-    };
-    drawMarkup(ctx, { ruler, drag: this.drag?.mode === 'region' && corners(this.drag.start, this.drag.end).map(toPixel) });
+    // Show the location of saved cuts without changing the current clipping plane.
+    const sections = new Map();
+    for (const comment of this.savedComments) {
+      const section = comment.view?.section;
+      if (section) sections.set(section.axis + ':' + section.offset, section);
+    }
+    for (const { axis, offset } of sections.values()) {
+      if (this.section?.axis === axis && this.section.offset === offset) continue;
+      const fixed = axis.toLowerCase();
+      const [u, v] = ['x', 'y', 'z'].filter(key => key !== fixed);
+      if (this.bounds.isEmpty()) continue;
+      const outline = corners([this.bounds.min[u], this.bounds.min[v]], [this.bounds.max[u], this.bounds.max[v]]).map(([x, y]) => {
+        const point = new THREE.Vector3();
+        point[fixed] = offset;
+        point[u] = x;
+        point[v] = y;
+        return project(point);
+      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(...outline[0]);
+      outline.slice(1).forEach(point => ctx.lineTo(...point));
+      ctx.closePath();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#fee38e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const {target, measurement} of [...this.savedComments, {target: this.annotationTarget, measurement: this.ruler}]) {
+      const marks = targetMarks(target);
+      marks.forEach((mark, index) => {
+        const pin = this.projectPin(mark);
+        const region = mark.kind === 'region' && mark.parts.some(({ partId }) => this.parts.get(partId)?.visible)
+          ? mark.outline.map(point => project(new THREE.Vector3(...point)))
+          : undefined;
+        const regionBack = region && (region[1][0] - region[0][0]) * (region[3][1] - region[0][1])
+          < (region[1][1] - region[0][1]) * (region[3][0] - region[0][0]);
+        const labelPin = mark.kind === 'paint' && marks.length > 1 && mark.parts
+          .map(({ partId, points }) => this.projectPin({ kind: 'point', partId, point: points[0] })).find(Boolean);
+        drawMark(ctx, { point: pin && toPixel(pin), region, regionBack, labelAt: labelPin && toPixel(labelPin), label: marks.length > 1 ? index + 1 : undefined });
+      });
+      const { a, b } = measurement ?? {};
+      const ruler = a && {
+        a: project(new THREE.Vector3(...a)), b: b && project(new THREE.Vector3(...b)),
+        text: b && dimensionLabel(Math.hypot(...a.map((value, i) => value - b[i])))
+      };
+      drawMarkup(ctx, { ruler });
+    }
+    drawMarkup(ctx, { drag: this.drag?.mode === 'region' && corners(this.drag.start, this.drag.end).map(toPixel) });
+    const current = this.view();
+    for (const {drawing: strokes, view: saved} of this.sketches) {
+      if (sameDrawingView(current, saved)) drawStrokes(ctx, strokes, width, height);
+      else {
+        const savedDirection = new THREE.Vector3(...saved.position).sub(new THREE.Vector3(...saved.center)).normalize();
+        const currentDirection = new THREE.Vector3(...current.position).sub(new THREE.Vector3(...current.center)).normalize();
+        const matchingContext = current.hidden.length === saved.hidden.length && current.hidden.every(id => saved.hidden.includes(id)) &&
+          current.section?.axis === saved.section?.axis && current.section?.flip === saved.section?.flip && current.section?.offset === saved.section?.offset;
+        if (matchingContext && currentDirection.dot(savedDirection) > .24) {
+          const size = Math.min(width, height);
+          const projected = strokes.filter(stroke => stroke.worldPoints?.length).map(({ kind, worldPoints }) => ({
+            kind, points: worldPoints.map(point => {
+              const [x,y] = this.projectWorld(new THREE.Vector3(...point));
+              return [(x - .5) * width / size, (y - .5) * height / size];
+            })
+          }));
+          ctx.save();
+          ctx.globalAlpha = .58;
+          drawStrokes(ctx, projected, width, height);
+          ctx.restore();
+        }
+      }
+    }
+    if (this.drag?.points?.length > 1 && sameDrawingView(this.view(), this.drag.view)) {
+      drawStrokes(ctx, [{ kind: this.drag.mode, points: this.drag.points }], width, height);
+    }
   }
 
-  capture() {
+  capture(maxSize = 1100) {
     if (this.capFrame !== undefined) {
       cancelAnimationFrame(this.capFrame);
       this.capFrame = undefined;
@@ -485,7 +638,7 @@ export class Viewport {
     this.render();
     const source = this.renderer.domElement;
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1100 / Math.max(source.width, source.height));
+    const scale = Math.min(1, maxSize / Math.max(source.width, source.height));
     canvas.width = Math.round(source.width * scale);
     canvas.height = Math.round(source.height * scale);
     const ctx = canvas.getContext('2d');
@@ -519,7 +672,10 @@ export class Viewport {
   dispose() {
     this.generation++;
     this.resize.disconnect();
+    if (this.resizeFrame !== undefined) cancelAnimationFrame(this.resizeFrame);
     this.controls.dispose();
+    this.inkLayers.forEach(disposePaintLayer);
+    disposePaintLayer(this.savedPaint);
     cancelAnimationFrame(this.capFrame);
     this.clearCaps();
     disposePaintLayer(this.paintMarks);

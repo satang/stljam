@@ -71,6 +71,14 @@ h2 { font-size: 1rem; margin-bottom: 1rem; }
 :where(.tool-group) button { border-color: transparent; background: transparent; }
 .tool-group button.has-icon::before { color: #a9bfcc; }
 .tool-group button[aria-pressed=true]::before { color: var(--signal); }
+#draw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; background: #1c2c34; }
+#draw[aria-expanded="true"] { border-color: var(--signal-text); color: var(--signal-text); }
+#draw-tools #draw-done { margin-inline-start: auto; }
+#drawing-count { flex-basis: 100%; }
+.drawing-tools { max-inline-size: 100%; }
+.drawing-tools button { min-block-size: 36px; touch-action: manipulation; }
+#draw-done { color: var(--signal-text); border-color: #3a776b; }
+#drawing-restore, #drawing-views { background: transparent; padding: .25rem .48rem; max-inline-size: 100%; }
 .view-picker { position: relative; color: #a9bfcc; }
 .view-picker::before { position: absolute; inset-inline-start: .65rem; pointer-events: none; }
 .view-picker select { max-inline-size: 100%; padding-inline-start: 2rem; border-color: transparent; background: #1e303c; }
@@ -159,6 +167,10 @@ textarea { resize: vertical; width: 100%; }
 .comment-preview { flex: 0 0 62px; width: 62px; height: 50px; object-fit: contain; border-radius: 4px; background: #101a23; }
 .comment-content { display: grid; min-inline-size: 0; gap: .16rem; }
 .comment-context { font-size: .74rem; }
+.comment-views { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; padding: 0 .6rem .4rem; }
+.comment-views button { min-block-size: 30px; padding: .2rem .45rem; font-size: .78rem; }
+.comment-views .comment-capture { border-color: transparent; }
+.comment-card:not(.is-selected) .comment-views { display: none; }
 .comment-text { white-space: pre-wrap; font-size: .9rem; line-height: 1.35; }
 .comment-actions { display: flex; justify-content: flex-end; gap: .35rem; padding: 0 .55rem .5rem; }
 .comment-outcome { display: block; padding: 0 .6rem .55rem; }
@@ -183,6 +195,10 @@ textarea { resize: vertical; width: 100%; }
 #copy-review-message { font-weight: 650; }
 dialog { color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(440px, 94vw); }
 dialog::backdrop { background: #06090caa; }
+#saved-capture { width: min(1050px, calc(100vw - 24px)); padding: 12px; }
+#saved-capture form { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-block-end: .65rem; }
+#saved-capture h2 { margin: 0; }
+#saved-capture img { display: block; inline-size: 100%; max-block-size: 78dvh; object-fit: contain; background: #101a23; }
 dialog label { display: grid; gap: .35rem; }
 dialog button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 #help-dialog { width: min(500px, calc(100vw - 24px)); max-block-size: calc(100dvh - 32px); padding: 18px 20px; font-size: .88rem; line-height: 1.45; }
@@ -236,5 +252,13 @@ dialog button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywh
   #parts-resize { display: none; }
   #parts { max-block-size: 36dvh; }
   .part { min-width: 0; margin: 0; }
-  .tool-group button { padding-inline: .55rem; }
+  .tool-group button, #draw-tools button { min-block-size: 36px; padding-inline: .5rem; font-size: .85rem; }
+  .view-picker select { max-inline-size: 10.4rem; font-size: .85rem; }
 }
+
+.annotation-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.35rem; }
+.annotation-heading h2 { margin:0; }
+#toggle-annotations { font-size:.8rem; }
+.comment-card:has(> .annotation-eye) { position:relative; }
+.comment-card:has(> .annotation-eye) > .comment-open { padding-right:2.4rem; }
+.annotation-eye { position:absolute; right:.3rem; top:.3rem; padding:.4rem; }

@@ -56,7 +56,8 @@ async function feedbackImages(batches, base, signal) {
   const content = [];
   let remainingBytes = 8_000_000;
   for (const { comments } of batches) for (const comment of comments) {
-    for (const [label, hash] of [['Original view', comment.capture], ['Detail view', comment.detailCapture]]) {
+    const otherViews = (comment.drawingViews ?? []).map((item, index) => [`Annotated view ${index + 2} (2D drawing)`, item.capture]);
+    for (const [label, hash] of [[comment.drawing ? 'Annotated view (2D drawing)' : 'Original view', comment.capture], ...otherViews, ['Detail view', comment.detailCapture]]) {
       if (!/^[a-f0-9]{64}$/.test(hash ?? '')) continue;
       try {
         const response = await fetch(`${base}/assets/${hash}`, { signal });

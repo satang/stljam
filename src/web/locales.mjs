@@ -1,5 +1,7 @@
 // Columns: English key | Spanish | Brazilian Portuguese | French | German | Simplified Chinese.
 const entries = `
+Hide annotations|Ocultar marcas|Ocultar marcas|Masquer les annotations|Anmerkungen ausblenden|隐藏标注
+Show annotations|Mostrar marcas|Mostrar marcas|Afficher les annotations|Anmerkungen einblenden|显示标注
 StlJam · 3D review|StlJam · Revisión 3D|StlJam · Revisão 3D|StlJam · Revue 3D|StlJam · 3D-Review|StlJam · 3D 审阅
 StlJam, projects|StlJam, proyectos|StlJam, projetos|StlJam, projets|StlJam, Projekte|StlJam，项目
 Version|Versión|Versão|Version|Version|版本
@@ -156,6 +158,24 @@ Needs clarification|Requiere aclaración|Precisa de esclarecimento|À clarifier|
 {status} in v{version}|{status} en v{version}|{status} na v{version}|{status} dans la v{version}|{status} in v{version}|{status}（v{version}）
 Edit comment text|Editar texto del comentario|Editar texto do comentário|Modifier le texte du commentaire|Kommentartext bearbeiten|编辑评论文本
 Done|Listo|Concluir|Terminer|Fertig|完成
+Draw|Dibujar|Desenhar|Dessiner|Zeichnen|绘制
+Drawing tools|Herramientas de dibujo|Ferramentas de desenho|Outils de dessin|Zeichenwerkzeuge|绘图工具
+Pencil|Lápiz|Lápis|Crayon|Stift|铅笔
+Arrow|Flecha|Seta|Flèche|Pfeil|箭头
+Undo stroke|Deshacer trazo|Desfazer traço|Annuler le trait|Strich rückgängig|撤销笔画
+Restore drawing view|Recuperar vista del dibujo|Restaurar vista do desenho|Rétablir la vue du dessin|Zeichenansicht wiederherstellen|恢复绘图视图
+Surface drawing|Dibujo sobre la pieza|Desenho na peça|Dessin sur la pièce|Oberflächenzeichnung|表面绘图
+2D drawing|Dibujo 2D|Desenho 2D|Dessin 2D|2D-Zeichnung|二维绘图
+Drawing views|Vistas del dibujo|Vistas do desenho|Vues du dessin|Zeichenansichten|绘图视图
+Drawing view {number}|Vista del dibujo {number}|Vista do desenho {number}|Vue de dessin {number}|Zeichenansicht {number}|绘图视图 {number}
+View capture|Ver captura|Ver captura|Voir la capture|Aufnahme ansehen|查看截图
+Close|Cerrar|Fechar|Fermer|Schließen|关闭
+Comment capture|Captura del comentario|Captura do comentário|Capture du commentaire|Kommentaraufnahme|评论截图
+Saved view of the model|Vista guardada del modelo|Vista salva do modelo|Vue enregistrée du modèle|Gespeicherte Modellansicht|已保存的模型视图
+A comment can contain up to {count} drawing views.|Un comentario puede tener hasta {count} vistas de dibujo.|Um comentário pode ter até {count} vistas de desenho.|Un commentaire peut contenir jusqu’à {count} vues de dessin.|Ein Kommentar kann bis zu {count} Zeichenansichten enthalten.|每条评论最多可包含 {count} 个绘图视图。
+Orbit and choose Draw again to add another angle.|Girá la pieza y elegí Dibujar para agregar otro ángulo.|Gire a peça e selecione Desenhar para adicionar outro ângulo.|Faites pivoter la pièce et choisissez Dessiner pour ajouter un angle.|Drehen Sie das Teil und wählen Sie Zeichnen für eine weitere Ansicht.|旋转模型，再选绘制即可添加另一个角度。
+Drag to draw. Choose Done or press Esc to orbit.|Arrastrá para dibujar. Elegí Listo o presioná Esc para girar.|Arraste para desenhar. Selecione Concluir ou pressione Esc para orbitar.|Faites glisser pour dessiner. Cliquez sur Terminer ou appuyez sur Échap pour pivoter.|Zum Zeichnen ziehen. Zum Drehen Fertig wählen oder Esc drücken.|拖动即可绘制。选择完成或按 Esc 可旋转视图。
+Add the comment or undo a stroke before drawing more.|Agregá el comentario o deshacé un trazo antes de seguir dibujando.|Adicione o comentário ou desfaça um traço antes de continuar.|Ajoutez le commentaire ou annulez un trait avant de continuer.|Kommentar hinzufügen oder einen Strich rückgängig machen, bevor Sie weiterzeichnen.|继续绘制前，请先添加评论或撤销一笔。
 Delete|Eliminar|Excluir|Supprimer|Löschen|删除
 Edit|Editar|Editar|Modifier|Bearbeiten|编辑
 Submitted {date}|Enviado el {date}|Enviado em {date}|Envoyé le {date}|Gesendet am {date}|提交于 {date}
@@ -193,6 +213,35 @@ This review is no longer open for editing|Esta revisión ya no está abierta par
 Review not found|No se encontró la revisión|Revisão não encontrada|Revue introuvable|Review nicht gefunden|未找到审阅
 Confirm the correction because the agent received the original or a newer version is available.|Confirmá la corrección porque el agente recibió el envío original o hay una versión nueva.|Confirme a correção porque o agente recebeu o envio original ou há uma versão mais recente.|Confirmez la correction : l’agent a reçu l’envoi d’origine ou une version plus récente est disponible.|Bestätigen Sie die Korrektur. Der Agent hat das Original erhalten oder eine neuere Version ist verfügbar.|请确认更正：智能体已收到原始提交，或已有更新版本。
 Add at least one comment before submitting|Agregá al menos un comentario antes de enviar|Adicione pelo menos um comentário antes de enviar|Ajoutez au moins un commentaire avant l’envoi|Fügen Sie vor dem Senden mindestens einen Kommentar hinzu|提交前至少添加一条评论
+Choose a standard camera angle|Elegí un ángulo de cámara|Escolha um ângulo da câmera|Choisir un angle de caméra|Kamerawinkel wählen|选择标准相机角度
+Fit the model in the viewer|Ajustá el modelo a la vista|Ajuste o modelo à vista|Cadrer le modèle dans la vue|Modell in die Ansicht einpassen|将模型适配到视图
+Show a cross-section of the model|Mostrá un corte del modelo|Mostre um corte do modelo|Afficher une coupe du modèle|Schnitt des Modells anzeigen|显示模型剖面
+Mark a point on a part|Marcá un punto en una pieza|Marque um ponto em uma peça|Marquer un point sur une pièce|Punkt auf einem Teil markieren|在零件上标记一点
+Mark a rectangular region|Marcá una zona rectangular|Marque uma região retangular|Marquer une zone rectangulaire|Rechteckigen Bereich markieren|标记矩形区域
+Paint over a surface|Pintá sobre una superficie|Pinte sobre uma superfície|Peindre sur une surface|Auf einer Oberfläche malen|在表面上涂画
+Erase part of a painted mark|Borrá parte de una marca pintada|Apague parte de uma marca pintada|Effacer une partie d’une marque peinte|Teil einer gemalten Markierung löschen|擦除部分涂画标记
+Open drawing tools|Abrí las herramientas de dibujo|Abra as ferramentas de desenho|Ouvrir les outils de dessin|Zeichenwerkzeuge öffnen|打开绘图工具
+Draw a freehand line|Dibujá una línea a mano alzada|Desenhe uma linha à mão livre|Tracer un trait à main levée|Freihandlinie zeichnen|徒手画线
+Draw an arrow|Dibujá una flecha|Desenhe uma seta|Tracer une flèche|Pfeil zeichnen|绘制箭头
+Orbit|Orbitar|Orbitar|Orbite|Drehen|旋转
+Rotate the model without drawing|Girá el modelo sin dibujar|Gire o modelo sem desenhar|Faire pivoter le modèle sans dessiner|Modell drehen, ohne zu zeichnen|旋转模型而不绘图
+Undo the last stroke in this view|Deshacé el último trazo de esta vista|Desfaça o último traço nesta vista|Annuler le dernier trait de cette vue|Letzten Strich in dieser Ansicht rückgängig machen|撤销此视图中的最后一笔
+Close drawing tools and keep the sketch|Cerrá las herramientas y conservá el dibujo|Feche as ferramentas e mantenha o desenho|Fermer les outils et conserver le croquis|Zeichenwerkzeuge schließen und Skizze behalten|关闭绘图工具并保留草图
+Return to the saved camera angle|Volvé al ángulo guardado|Volte ao ângulo salvo|Revenir à l’angle enregistré|Zum gespeicherten Kamerawinkel zurückkehren|返回已保存的相机角度
+Switch between saved drawing views|Cambiá entre las vistas guardadas del dibujo|Alterne entre as vistas salvas do desenho|Passer d’une vue du dessin à l’autre|Zwischen gespeicherten Skizzenansichten wechseln|在已保存的绘图视图之间切换
+Choose the section axis|Elegí el eje del corte|Escolha o eixo do corte|Choisir l’axe de coupe|Schnittachse wählen|选择剖切轴
+Move the section plane|Mové el plano de corte|Mova o plano de corte|Déplacer le plan de coupe|Schnittebene verschieben|移动剖切平面
+Flip the visible side of the section|Invertí el lado visible del corte|Inverta o lado visível do corte|Inverser le côté visible de la coupe|Sichtbare Seite des Schnitts umkehren|反转剖面的可见侧
+Choose the version to compare|Elegí la versión a comparar|Escolha a versão para comparar|Choisir la version à comparer|Version zum Vergleichen wählen|选择要比较的版本
+Drag to draw. Right-drag or choose Orbit to turn the model.|Arrastrá para dibujar. Girá con el botón derecho o con Orbitar.|Arraste para desenhar. Gire com o botão direito ou com Orbitar.|Dessinez en glissant. Pivotez avec le bouton droit ou Orbite.|Zum Zeichnen ziehen. Mit rechter Maustaste oder Drehen rotieren.|拖动绘图。用鼠标右键拖动或选择旋转。
+Drag to draw. Choose Orbit or press Esc to change angles.|Arrastrá para dibujar. Elegí Orbitar o presioná Esc para cambiar de ángulo.|Arraste para desenhar. Escolha Orbitar ou pressione Esc para mudar o ângulo.|Glissez pour dessiner. Choisissez Orbite ou appuyez sur Échap pour changer d’angle.|Zum Zeichnen ziehen. Zum Ändern des Winkels Drehen wählen oder Esc drücken.|拖动绘图。选择旋转或按 Esc 键更改角度。
+Orbit, then choose Pencil or Arrow to draw from this angle.|Girá el modelo y elegí Lápiz o Flecha para dibujar desde ese ángulo.|Gire o modelo e escolha Lápis ou Seta para desenhar desse ângulo.|Faites pivoter le modèle et choisissez Crayon ou Flèche pour dessiner sous cet angle.|Modell drehen und mit Stift oder Pfeil aus diesem Winkel zeichnen.|旋转模型后选择铅笔或箭头，从该角度绘图。
+{count} drawing view saved with this comment|{count} vista de dibujo en este comentario|{count} vista de desenho neste comentário|{count} vue du dessin dans ce commentaire|{count} Skizzenansicht in diesem Kommentar|此评论包含 {count} 个绘图视图
+{count} drawing views saved with this comment|{count} vistas de dibujo en este comentario|{count} vistas de desenho neste comentário|{count} vues du dessin dans ce commentaire|{count} Skizzenansichten in diesem Kommentar|此评论包含 {count} 个绘图视图
+Edit the text or use Draw to adjust the sketch.|Editá el texto o usá Dibujar para ajustar el dibujo.|Edite o texto ou use Desenhar para ajustar o desenho.|Modifiez le texte ou utilisez Dessiner pour ajuster le croquis.|Text bearbeiten oder die Skizze mit Zeichnen anpassen.|编辑文字或使用绘图来调整草图。
+Edit comment and drawing|Editar comentario y dibujo|Editar comentário e desenho|Modifier le commentaire et le dessin|Kommentar und Skizze bearbeiten|编辑评论和绘图
+Save changes|Guardar cambios|Salvar alterações|Enregistrer les changements|Änderungen speichern|保存更改
+Invalid projected drawing|El dibujo proyectado no es válido|O desenho projetado é inválido|Le dessin projeté n’est pas valide|Projizierte Skizze ist ungültig|投影绘图无效
 `;
 
 export const translations = new Map(entries.trim().split('\n').map(line => {

@@ -45,6 +45,10 @@ You can also review exported STL, 3MF, or self-contained GLB files using **Load 
 
 ## Correct a submission or add more feedback
 
+Open **Draw** and mark the visible face with **Pencil** or **Arrow**. The light stroke has a dark outline. Right-drag to orbit and continue drawing, or use **Orbit** and select the tool again. Each comment can contain up to four views. Samples that hit the same part follow its surface as you rotate. Free-space ink and older drawings can always be read from their saved view or capture.
+
+Adding a comment keeps its points, regions, paint, measurements and strokes visible on that version. Use the eye on a comment to hide its marks, or **Hide annotations** above the list to hide them together. Select the comment to restore its camera and section. **Edit comment and drawing** lets you revise a draft. For feedback already sent, create a correction first.
+
 Choose **Correct submission** to edit a copy of the latest round for the selected version. **Send correction** replaces that round. **Discard correction**, next to it, cancels the draft and keeps the original submission. If you remove every comment, **Withdraw previous submission** records a withdrawal. If the agent already received the original or a newer version is available, StlJam asks you to confirm before sending the correction. When a new version arrives while you are editing, use **Review vN** to inspect it and keep the draft on the older version.
 
 Choose **Add more feedback** to open a blank draft. **Send additional feedback** adds a separate round for the geometry you reviewed. The agent can finish its current revision, then check the new notes against the latest CAD and address anything still pending. **Agent received feedback** means the agent fetched the batch. When it reports the start of a revision, StlJam shows which version it started preparing.

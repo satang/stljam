@@ -2,7 +2,7 @@ import { translations } from './locales.mjs';
 
 export const languages = ['en', 'es', 'pt-BR', 'fr', 'de', 'zh-Hans'];
 const languageKey = 'stljam:language';
-const attributes = ['aria-label', 'title', 'placeholder'];
+const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
 const formatters = new Map();
 
 export function preferredLanguage(preferences) {
