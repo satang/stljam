@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.8
+## 0.1.9
+
+The viewer now claims its local port before initializing the review database, including when two agent sessions start together.
+
 
 - Start the local viewer on the first agent review tool call and shut it down after the last connected agent exits. Use `stljam start` to keep it running independently.
 - Run the CLI and connect an agent with `npx -y stljam@latest`. Version tags now drive tested npm and GitHub releases.

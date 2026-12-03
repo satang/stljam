@@ -62,15 +62,27 @@ async function run() {
   if (command === 'serve') {
     const { Store } = await import('./store.mjs');
     const { makeServer } = await import('./api.mjs');
-    const store = new Store(folder);
+    const { createServer } = await import('node:http');
+    const server = createServer();
+    let store;
     const lifetime = viewerLifetime(values['session-only'], () => {
       server.close();
       server.closeAllConnections();
     });
-    const server = makeServer(store, lifetime);
-    server.once('close', () => store.close());
-    server.on('error', error => { console.error(error.message); store.close(); process.exitCode = 1; });
-    server.listen(port, '127.0.0.1', () => console.log(base));
+    server.once('close', () => store?.close());
+    server.on('error', error => { console.error(error.message); process.exitCode = 1; });
+    server.listen(port, '127.0.0.1', () => {
+      try {
+        // Only the process that owns the port may initialize the database.
+        store = new Store(folder);
+        makeServer(store, lifetime, server);
+        console.log(base);
+      } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+        server.close();
+      }
+    });
     return;
   }
   if (command === 'start') {

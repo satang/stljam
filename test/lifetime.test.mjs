@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawn, execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -43,7 +43,10 @@ async function fixture(t) {
         const reply = once(lines, 'line', { signal: AbortSignal.timeout(8000) });
         child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) + '\n');
         const result = JSON.parse((await reply)[0]).result;
-        assert.ok(result && !result.isError, JSON.stringify(result));
+        if (!result || result.isError) {
+          const log = await readFile(join(root, 'server.log'), 'utf8').catch(() => 'No viewer log');
+          assert.fail(JSON.stringify(result) + '\n' + log);
+        }
         return result;
       },
       async close(force = false) {

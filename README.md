@@ -34,6 +34,8 @@ npx -y stljam@latest demo --next
 
 The same page opens v2. **Compare** links the cameras, section plane, and part visibility. Open a comment on v1 to recover its saved view, annotation, and measurement. The demo thickens one wall outward from 2 to 2.8 mm while preserving its inner face.
 
+You can also install the versioned tarball from [GitHub Releases](https://github.com/satang/stljam/releases) with `npm install --global ./stljam-VERSION.tgz` and run `stljam demo`.
+
 ## Connect an agent
 
 Register StlJam once with your agent. Set `--workspace` to the absolute path of the folder containing your CAD files.

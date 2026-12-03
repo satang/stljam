@@ -42,7 +42,7 @@ async function readJson(req) {
   }
 }
 
-export function makeServer(store, lifetime) {
+export function makeServer(store, lifetime, server = createServer()) {
   const streams = new Map();
   const listeners = new Map();
   function change(project) {
@@ -219,7 +219,7 @@ export function makeServer(store, lifetime) {
     reply(res, 404, { error: 'Route not found' });
   }
 
-  return createServer((req, res) => {
+  return server.on('request', (req, res) => {
     handle(req, res).catch(error => {
       if (res.destroyed) return;
       if (res.headersSent) return res.end();
