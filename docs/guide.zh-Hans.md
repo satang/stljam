@@ -25,6 +25,12 @@ npx -y @satang2/stljam@latest demo --next
 
 **比较**同步相机、剖切面和共有零件的可见性。壁厚从 2 毫米增加到 2.8 毫米。打开 v1 的评论即可查看原视图和截图。
 
+用以下命令直接从 GitHub 运行 0.1.11。在末尾加上 `--next` 即可生成 v2。
+
+```sh
+npx -y https://github.com/satang/stljam/releases/download/v0.1.11/satang2-stljam-0.1.11.tgz demo
+```
+
 ## 零件与标注
 
 用图钉固定零件或组，拖动手柄或按 ↑ 和 ↓ 排序。用 ← 和 → 调节分隔条。琥珀色圆点表示有变化。可以隔离变更的零件、恢复原视图或撤销可见性更改。

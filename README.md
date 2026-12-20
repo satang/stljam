@@ -38,6 +38,12 @@ npx -y @satang2/stljam@latest demo --next
 
 The same page opens v2. **Compare** links the cameras, section plane, and part visibility. Open a comment on v1 to recover its saved view, annotation, and measurement. The demo thickens one wall outward from 2 to 2.8 mm while preserving its inner face.
 
+To run 0.1.11 directly from GitHub, use the release archive. Append `--next` to the same command for v2.
+
+```sh
+npx -y https://github.com/satang/stljam/releases/download/v0.1.11/satang2-stljam-0.1.11.tgz demo
+```
+
 You can also install the versioned tarball from [GitHub Releases](https://github.com/satang/stljam/releases) with `npm install --global ./satang2-stljam-VERSION.tgz` and run `stljam demo`.
 
 ## Connect an agent

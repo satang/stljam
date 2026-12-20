@@ -39,6 +39,12 @@ Reloading the review in the same browser restores your last view, including hidd
 
 StlJam assigns contrasting colors to nearby parts using their positions in the assembly. The Parts icons and section hatching use those colors. Textured surfaces keep their embedded appearance.
 
+To run 0.1.11 directly from GitHub, use the release archive. Append `--next` to the same command for v2.
+
+```sh
+npx -y https://github.com/satang/stljam/releases/download/v0.1.11/satang2-stljam-0.1.11.tgz demo
+```
+
 ## Review your own design
 
 Follow [Connect an agent](../README.md#connect-an-agent) to use StlJam from Codex or Claude Code. Ask the agent to open a review from the editable CAD source, share the link, and wait for your feedback. For assemblies, exporting each part separately lets you hide or isolate it during review. See [Publish an assembly](../README.md#publish-an-assembly) for export formats and the manifest.

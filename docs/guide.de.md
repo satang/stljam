@@ -25,6 +25,12 @@ npx -y @satang2/stljam@latest demo --next
 
 **Vergleichen** synchronisiert Kameras, Schnitt und gemeinsame Teile. Die Wandstärke steigt von 2 auf 2,8 mm. Öffne den Kommentar in v1, um Ansicht und Bildschirmfoto aufzurufen.
 
+Mit diesem Befehl startest du 0.1.11 direkt von GitHub. Hänge für v2 `--next` an.
+
+```sh
+npx -y https://github.com/satang/stljam/releases/download/v0.1.11/satang2-stljam-0.1.11.tgz demo
+```
+
 ## Teile und Anmerkungen
 
 Hefte Teile oder Gruppen an. Verschiebe sie am Griff oder mit ↑ und ↓. Passe den Trenner mit ← und → an. Ein gelber Punkt kennzeichnet Änderungen. Du kannst geänderte Teile isolieren, die vorige Ansicht wiederherstellen und Sichtbarkeitsänderungen rückgängig machen.

@@ -25,6 +25,12 @@ npx -y @satang2/stljam@latest demo --next
 
 **Comparer** synchronise les caméras, la coupe et les pièces communes. La paroi passe de 2 à 2,8 mm. Ouvrez le commentaire de la v1 pour retrouver la vue et la capture.
 
+Pour lancer la version 0.1.11 depuis GitHub, utilisez cette commande. Ajoutez `--next` à la fin pour générer la v2.
+
+```sh
+npx -y https://github.com/satang/stljam/releases/download/v0.1.11/satang2-stljam-0.1.11.tgz demo
+```
+
 ## Pièces et annotations
 
 Épinglez des pièces ou groupes. Faites glisser la poignée ou utilisez ↑ et ↓ pour les classer. Réglez le séparateur avec ← et →. Un point orange indique un changement. Isolez les pièces modifiées, restaurez la vue précédente ou annulez un changement de visibilité.
