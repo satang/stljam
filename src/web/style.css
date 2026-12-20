@@ -136,7 +136,7 @@ select.view-label { pointer-events: auto; z-index: 2; }
 form { display: grid; gap: .6rem; }
 textarea { resize: vertical; width: 100%; }
 .feedback-header { padding: 16px 16px 11px; border-bottom: 1px solid var(--line); }
-.feedback-header h2 { font-size: 1.12rem; margin-bottom: .45rem; }
+.feedback-header h2 { font-size: 1.12rem; margin: 0; }
 #version-note { font-size: .8rem; line-height: 1.4; margin-bottom: .7rem; }
 .review-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
 .review-actions button { font-size: .88rem; }
@@ -257,9 +257,8 @@ dialog button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywh
   .view-picker select { max-inline-size: 10.4rem; font-size: .85rem; }
 }
 
-.annotation-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.35rem; }
-.annotation-heading h2 { margin:0; }
-#toggle-annotations { font-size:.8rem; }
+.annotation-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
+#toggle-annotations { flex: 0 0 32px; height: 32px; padding: 0; justify-content: center; --icon-size: 16px; }
 .comment-card:has(> .annotation-eye) { position:relative; }
 .comment-card:has(> .annotation-eye) > .comment-open { padding-right:2.4rem; }
 .annotation-eye { position:absolute; right:.3rem; top:.3rem; padding:.4rem; }

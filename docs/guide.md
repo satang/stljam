@@ -1,5 +1,7 @@
 # StlJam user guide
 
+[English](guide.md) · [Español](guide.es.md) · [Português (Brasil)](guide.pt-BR.md) · [Français](guide.fr.md) · [Deutsch](guide.de.md) · [简体中文](guide.zh-Hans.md)
+
 StlJam helps you review a mechanical part or assembly with an AI coding agent. You can show the agent exactly where a cavity needs clearance, which wall you want to change, or what you see in a section cut. StlJam saves that context with your feedback so you can return to it when the next version is ready.
 
 Open **Help** in the header for a quick guide and the installed StlJam version. To report a problem with StlJam or suggest an improvement, use the links under **Feedback about StlJam**. They open editable drafts in GitHub Issues. **Copy system info** copies the app version, Node.js version, operating system and browser so you can include them in a report.
@@ -8,7 +10,7 @@ Use **Help → Language** to change the interface language. On your first visit,
 
 ## Try a first review
 
-Start StlJam and load the example gearbox using the [quick start](../README.md#quick-start). The demo includes both versions, so you can try a complete review before connecting an agent.
+Start StlJam and load the example gearbox using the [quick start](../README.md#quick-start). With Node.js 24 or later, run `npx -y @satang2/stljam@latest demo`. The demo includes both versions, so you can try a complete review before connecting an agent.
 
 1. Open the demo link and select **Housing** in the parts list. Choose **Isolate selection** below the list to show only the housing. Click the empty background in selection mode to deselect it. **Hide all** and **Show all** control visibility with or without a selection.
 2. Turn on **Section** and move the plane to expose a wall. Choose **Measure** and click the two surfaces you want to measure between. The viewer shows the endpoints and the straight-line distance on the mesh.
@@ -49,7 +51,7 @@ You can also review exported STL, 3MF, or self-contained GLB files using **Load 
 
 Open **Draw**. **Pencil** sketches on the active section plane. Without a section, the first pencil contact sets a camera-facing plane through the picked point, or through the orbit center if you start in empty space. Subsequent strokes from that angle share the plane, including portions outside the model. Use **Paint** to follow a surface. The light stroke has a dark outline. Right-drag to orbit and continue drawing, or use **Orbit** and select the tool again. An arrow with two free endpoints lies at orbit-center depth. One surface hit sets the depth of the free endpoint, and two hits define the actual 3D endpoints. Viewed end-on, a circled dot points toward you and a circled cross points away. Each comment can contain up to four views. Planar sketches remain visible as you rotate or reopen a comment. Earlier drawings retain their original saved views and captures.
 
-Adding a comment keeps its points, regions, paint, measurements and strokes visible on that version. Points and regions in one comment share the color of its icon in the list. A region seen from behind uses a muted shade and a shorter dash. Use the eye on a comment to hide its marks, or **Hide annotations** above the list to hide them together. Select the comment to restore its camera and section. **Edit comment and drawing** lets you revise a draft. For feedback already sent, create a correction first.
+Adding a comment keeps its points, regions, paint, measurements and strokes visible on that version. Points and regions in one comment share the color of its icon in the list. A region seen from behind uses a muted shade and a shorter dash. Use the eye on a comment to hide its marks, or the eye beside **Comments** (**Hide all annotations**) to hide them together. When switching versions, only hidden IDs that exist in the destination model carry over. A saved view for that version takes precedence. Select the comment to restore its camera and section. **Edit comment and drawing** lets you revise a draft. For feedback already sent, create a correction first.
 
 Choose **Correct submission** to edit a copy of the latest round for the selected version. **Send correction** replaces that round. **Discard correction**, next to it, cancels the draft and keeps the original submission. If you remove every comment, **Withdraw previous submission** records a withdrawal. If the agent already received the original or a newer version is available, StlJam asks you to confirm before sending the correction. When a new version arrives while you are editing, use **Review vN** to inspect it and keep the draft on the older version.
 

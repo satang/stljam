@@ -12,4 +12,4 @@ Keep source CAD files, private models, databases, and local review screenshots o
 
 Update the package version and add a matching heading to CHANGELOG.md. Push the commit and its matching stable version tag (for example, `v0.1.8`). The release workflow tests on Linux, Windows, and macOS, attaches the tarball and checksum to GitHub Releases, then publishes those same bytes to npm.
 
-The npm package must authorize GitHub Actions trusted publishing for owner `satang`, repository `stljam`, workflow `release.yml`, with direct publishing enabled. The initial package publication requires an npm maintainer. Use the GitHub release tarball for that first publication and rerun the npm job after setup. A retry verifies the integrity of an already published version.
+The npm package `@satang2/stljam` must authorize GitHub Actions trusted publishing for owner `satang`, repository `stljam`, workflow `release.yml`, with direct publishing enabled. The initial package publication requires an npm maintainer. Use the GitHub release tarball for that first publication and rerun the npm job after setup. A retry verifies the integrity of an already published version.

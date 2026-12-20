@@ -10,6 +10,7 @@ import { drawingPoint, drawStrokes, sameDrawingView } from './drawing.mjs';
 import { disposePaintLayer, erasePaint, paintLayer, updatePaintLayer } from './paint.mjs';
 import { surfaceInk } from './surface-ink.mjs';
 import { assignPartColors } from './part-colors.mjs';
+import { hiddenForModel } from './parts.mjs';
 
 const axes = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 const directions = { iso: [1, -1.3, .9], front: [0, -1, 0], right: [1, 0, 0], top: [0, -.0001, 1] };
@@ -286,7 +287,7 @@ export class Viewport {
   }
 
   setHidden(values) {
-    this.hidden = new Set(values);
+    this.hidden = new Set(hiddenForModel(values, this.parts));
     for (const [id, part] of this.parts) part.visible = !this.hidden.has(id);
     this.caps.children.forEach(cap => { cap.visible = !this.hidden.has(cap.userData.partId); });
     this.render();

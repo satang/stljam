@@ -9,6 +9,14 @@ function browserName() {
   return `${names[id]} ${version}`;
 }
 
+export function guidePath(locale) {
+  return locale === 'en' ? 'docs/guide.md' : `docs/guide.${locale}.md`;
+}
+
+function updateGuide() {
+  document.getElementById('user-guide').href = `https://github.com/satang/stljam/blob/main/${guidePath(language)}`;
+}
+
 export function setupHelp(api, onLanguageChange) {
   const dialog = document.getElementById('help-dialog');
   const opener = document.getElementById('help-open');
@@ -18,6 +26,7 @@ export function setupHelp(api, onLanguageChange) {
   const selector = document.getElementById('language');
   let details;
   selector.value = language;
+  updateGuide();
 
   function displayVersion() {
     if (details) version.textContent = t('Version {version}', { version: details.version });
@@ -26,6 +35,7 @@ export function setupHelp(api, onLanguageChange) {
   selector.addEventListener('change', () => {
     if (!setLanguage(selector.value)) return;
     translatePage();
+    updateGuide();
     displayVersion();
     status.textContent = '';
     onLanguageChange();

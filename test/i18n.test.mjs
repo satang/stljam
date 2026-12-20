@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { formatNumber, languages, preferredLanguage, setLanguage, t } from '../src/web/i18n.mjs';
+import { guidePath } from '../src/web/help.mjs';
 import { translations } from '../src/web/locales.mjs';
 
 test('chooses supported locales safely and falls back to English', () => {
@@ -31,4 +32,20 @@ test('has translations for every bound UI label and preserves interpolated data'
   assert.equal(t('Hide {name}', { name: '<b>{count}</b>' }), 'Ocultar <b>{count}</b>');
   assert.equal(formatNumber(3.5), '3,5');
   assert.equal(setLanguage('en'), true);
+});
+
+test('Help and README link to a packaged guide for every viewer language', async () => {
+  const root = new URL('../', import.meta.url);
+  const readme = await readFile(new URL('README.md', root), 'utf8');
+  const paths = languages.map(guidePath);
+  assert.equal(new Set(paths).size, languages.length);
+  for (const path of paths) {
+    assert.ok(readme.includes('(' + path + ')'), path);
+    const guide = await readFile(new URL(path, root), 'utf8');
+    for (const target of paths) assert.ok(guide.includes('(' + target.slice(5) + ')'), target);
+    assert.ok(guide.includes('npx -y @satang2/stljam@latest demo'), path);
+  }
+  for (const label of ['Hide all annotations', 'Show all annotations', 'Invalid hidden parts']) {
+    assert.ok(translations.has(label), label);
+  }
 });

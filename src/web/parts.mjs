@@ -8,6 +8,10 @@ function expandPartGroups(path = [], expanded) {
   path.forEach((_, index) => expanded.add(pathKey(path.slice(0, index + 1))));
 }
 
+export function hiddenForModel(ids, partsById) {
+  return [...ids].filter(id => partsById.has(id));
+}
+
 export function partChanges(parts, previous) {
   const changes = new Map();
   if (!previous) return { changes, removed: 0 };

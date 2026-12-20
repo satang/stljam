@@ -5,7 +5,7 @@ import { fillPartDetails, commentCard, sentRound } from './feedback-list.mjs';
 import { addIcon } from './icons.mjs';
 import { annotation, maxCommentMarks, maxDrawingStrokes, maxDrawingViews, targetMarks } from '../core/review.mjs';
 import { sameDrawingView } from './drawing.mjs';
-import { partChanges, renderPartList } from './parts.mjs';
+import { hiddenForModel, partChanges, renderPartList } from './parts.mjs';
 import { setupHelp } from './help.mjs';
 
 const $ = id => document.getElementById(id);
@@ -155,15 +155,18 @@ function restoreWorkspace(saved, model) {
   if (['X', 'Y', 'Z'].includes(saved.axis)) $('axis').value = saved.axis;
   if (canCompose && typeof saved.text === 'string') $('comment').value = saved.text.slice(0, 4000);
   try {
+    // Older workspaces can include hidden IDs inherited from another version.
+    const cleanView = view => Array.isArray(view?.hidden)
+      ? { ...view, hidden: hiddenForModel(view.hidden, viewer.parts) } : view;
     const restored = annotation({
-      text: 'Saved view', view: saved.view,
+      text: 'Saved view', view: cleanView(saved.view),
       target: viewOnly ? undefined : saved.target,
       measurement: viewOnly ? undefined : saved.measurement
     }, model);
     viewer.restore(restored.view);
     const drawings = saved.draftDrawings ?? (saved.draftDrawing ? [saved.draftDrawing] : []);
     if (!viewOnly && !selectedComment && drawings.length) {
-      const [first, ...rest] = drawings;
+      const [first, ...rest] = drawings.map(item => ({ ...item, view: cleanView(item.view) }));
       const { drawing, view, drawingViews } = annotation({ text: 'Saved drawing', ...first, drawingViews: rest }, model);
       draftDrawings = [{ drawing, view }, ...drawingViews];
     }
@@ -866,7 +869,8 @@ function renderFeedback() {
   const anyVisible = annotated.some(comment => !hiddenAnnotations.has(comment.id));
   const toggle = $('toggle-annotations');
   toggle.hidden = !annotated.length;
-  toggle.textContent = t(anyVisible ? 'Hide annotations' : 'Show annotations');
+  toggle.title = t(anyVisible ? 'Hide all annotations' : 'Show all annotations');
+  toggle.setAttribute('aria-label', toggle.title);
   addIcon(toggle, anyVisible ? 'eye' : 'eyeOff');
   toggle.onclick = () => {
     for (const comment of annotated) {

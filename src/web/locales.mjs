@@ -3,6 +3,9 @@ const entries = `
 Comment on visible parts ({count})|Comentar piezas visibles ({count})|Comentar peças visíveis ({count})|Commenter les pièces visibles ({count})|Sichtbare Teile kommentieren ({count})|评论可见零件（{count}）
 Select a part or click the background to deselect|Seleccioná una pieza o hacé clic en el fondo para deseleccionar|Selecione uma peça ou clique no fundo para desmarcar|Sélectionnez une pièce ou cliquez sur le fond pour désélectionner|Teil auswählen oder in den Hintergrund klicken, um die Auswahl aufzuheben|选择零件，或点击背景取消选择
 Hide annotations|Ocultar marcas|Ocultar marcas|Masquer les annotations|Anmerkungen ausblenden|隐藏标注
+Invalid hidden parts|La lista de piezas ocultas no es válida.|A lista de peças ocultas é inválida.|La liste des pièces masquées est incorrecte.|Die Liste der ausgeblendeten Teile ist ungültig.|隐藏零件列表无效。
+Hide all annotations|Ocultar todas las marcas|Ocultar todas as marcas|Masquer toutes les annotations|Alle Anmerkungen ausblenden|隐藏所有标注
+Show all annotations|Mostrar todas las marcas|Mostrar todas as marcas|Afficher toutes les annotations|Alle Anmerkungen einblenden|显示所有标注
 Show annotations|Mostrar marcas|Mostrar marcas|Afficher les annotations|Anmerkungen einblenden|显示标注
 Left: |Izquierdo: |Esquerdo: |Gauche : |Links: |左键：
 Right drag: orbit · Shift + right drag: pan · Wheel: zoom|Derecho: girar · Shift + derecho: desplazar · Rueda: zoom|Direito: girar · Shift + direito: mover · Roda: zoom|Clic droit glissé : orbiter · Maj + droit : déplacer · Molette : zoom|Rechts ziehen: drehen · Umschalt + rechts: verschieben · Mausrad: zoomen|右键拖动：旋转 · Shift + 右键：平移 · 滚轮：缩放

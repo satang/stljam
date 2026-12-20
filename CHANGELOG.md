@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.11
+
+- Run the gearbox demo with `npx -y @satang2/stljam@0.1.11 demo` on Node.js 24 or later. The installed command remains `stljam`.
+- Switching versions now drops obsolete hidden part IDs, including in saved views and drawings. Shared parts keep their visibility.
+- Use the eye beside Comments to hide or show all annotations.
+- Open Help to read the guide in English, Spanish, Brazilian Portuguese, French, German or Simplified Chinese.
+
 ## 0.1.10
 
 - Comment on all currently visible parts together. Each comment keeps the chosen part IDs when visibility changes and includes them in agent feedback.
